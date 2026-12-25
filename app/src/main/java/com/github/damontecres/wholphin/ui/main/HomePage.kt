@@ -1,3 +1,4 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 package com.github.damontecres.wholphin.ui.main
 
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -79,6 +80,11 @@ import com.github.damontecres.wholphin.ui.data.RowColumn
 import com.github.damontecres.wholphin.ui.detail.PlaylistDialog
 import com.github.damontecres.wholphin.ui.indexOfFirstOrNull
 import com.github.damontecres.wholphin.ui.isNotNullOrBlank
+import com.github.damontecres.wholphin.ui.main.dune.DuneHomeFrame
+import com.github.damontecres.wholphin.ui.main.dune.duneHomeRows
+import com.github.damontecres.wholphin.ui.main.dune.duneNoBackdrop
+import com.github.damontecres.wholphin.ui.main.dune.duneNoHeader
+import com.github.damontecres.wholphin.ui.main.dune.stockHomeHeader
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.playback.isPlayKeyUp
 import com.github.damontecres.wholphin.ui.playback.playable
@@ -110,7 +116,7 @@ fun HomePage(
     val state by viewModel.state.collectAsState()
     val loading = state.loadingState
     val refreshing = state.refreshState
-    val homeRows = state.homeRows
+    val homeRows = duneHomeRows(state.homeRows, state.settings.source)
 
     when (val state = loading) {
         is LoadingState.Error -> {
@@ -213,21 +219,34 @@ fun HomePage(
                     }
                 }
 
-            HomePageContent(
+            DuneHomeFrame(
                 homeRows = homeRows,
                 position = position,
-                onFocusPosition = onFocusPosition,
-                onClickItem = onClickItem,
-                onLongClickItem = onLongClickItem,
-                onClickPlay = onClickPlay,
-                loadingState = refreshing,
                 showClock = preferences.appPreferences.interfacePreferences.showClock,
-                onUpdateBackdrop = viewModel::updateBackdrop,
-                showLogo = preferences.appPreferences.interfacePreferences.showLogos,
-                showViewMore = true,
-                onClickViewMore = onClickViewMore,
                 modifier = modifier,
-            )
+            ) { contentModifier, isDune ->
+                HomePageContent(
+                    homeRows = homeRows,
+                    position = position,
+                    onFocusPosition = onFocusPosition,
+                    onClickItem = onClickItem,
+                    onLongClickItem = onLongClickItem,
+                    onClickPlay = onClickPlay,
+                    loadingState = refreshing,
+                    showClock = preferences.appPreferences.interfacePreferences.showClock,
+                    onUpdateBackdrop = if (isDune) duneNoBackdrop else viewModel::updateBackdrop,
+                    showLogo = preferences.appPreferences.interfacePreferences.showLogos,
+                    showViewMore = true,
+                    onClickViewMore = onClickViewMore,
+                    modifier = contentModifier,
+                    headerComposable =
+                        if (isDune) {
+                            duneNoHeader
+                        } else {
+                            stockHomeHeader(preferences.appPreferences.interfacePreferences.showLogos)
+                        },
+                )
+            }
             overviewDialog?.let { info ->
                 ItemDetailsDialog(
                     info = info,

@@ -1,3 +1,4 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 package com.github.damontecres.wholphin.ui
 
 import android.content.res.Configuration.UI_MODE_TYPE_TELEVISION
@@ -68,6 +69,9 @@ val SlimItemFields =
         ItemFields.SORT_NAME,
         ItemFields.MEDIA_SOURCE_COUNT,
         ItemFields.CAN_DELETE,
+        // Video size for the DUNE resolution badge on cards (scalar fields, no media sources)
+        ItemFields.WIDTH,
+        ItemFields.HEIGHT,
     )
 
 /**
@@ -79,6 +83,9 @@ val HomeItemFields =
     listOf(
         ItemFields.OVERVIEW,
         ItemFields.CAN_DELETE,
+        // Video size for the DUNE resolution badge on cards (scalar fields, no media sources)
+        ItemFields.WIDTH,
+        ItemFields.HEIGHT,
     )
 
 val PhotoItemFields =

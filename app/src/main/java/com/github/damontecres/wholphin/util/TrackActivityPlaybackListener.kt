@@ -1,8 +1,10 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 package com.github.damontecres.wholphin.util
 
 import androidx.annotation.OptIn
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import com.github.damontecres.wholphin.services.remote.RemoteControlBus
 import com.github.damontecres.wholphin.ui.launchIO
 import com.github.damontecres.wholphin.ui.playback.CurrentPlayback
 import kotlinx.coroutines.CoroutineScope
@@ -52,6 +54,7 @@ class TrackActivityPlaybackListener(
         launch("reportPlaybackStart") {
             getState.invoke()?.let { state ->
                 Timber.v("reportPlaybackStart for ${state.itemId}")
+                val remote = RemoteControlBus.report(state.itemId)
                 api.playStateApi.reportPlaybackStart(
                     PlaybackStartInfo(
                         canSeek = true,
@@ -65,6 +68,7 @@ class TrackActivityPlaybackListener(
                         subtitleStreamIndex = state.subtitleStreamIndex,
                         playSessionId = state.playSessionId,
                         liveStreamId = state.liveStreamId,
+                        playlistItemId = remote?.playlistItemId,
                     ),
                 )
 
@@ -84,6 +88,7 @@ class TrackActivityPlaybackListener(
         launch("reportPlaybackStopped") {
             getState.invoke()?.let { state ->
                 Timber.v("reportPlaybackStopped for ${state.itemId} at $position")
+                val remote = RemoteControlBus.report(state.itemId, withQueue = true)
                 if (position < Duration.ZERO) {
                     Timber.w("Negative position when reporting playback stopped: %s", position)
                 }
@@ -94,6 +99,8 @@ class TrackActivityPlaybackListener(
                         failed = false,
                         playSessionId = state.playSessionId,
                         liveStreamId = state.liveStreamId,
+                        playlistItemId = remote?.playlistItemId,
+                        nowPlayingQueue = remote?.queue,
                     ),
                 )
             }
@@ -125,6 +132,8 @@ class TrackActivityPlaybackListener(
                 if (calcPosition > 0) {
                     val isPaused = withContext(WholphinDispatchers.Main) { !player.isPlaying }
                     Timber.v("saveActivity: itemId=${state.itemId}, pos=$calcPosition")
+                    val remote = RemoteControlBus.report(state.itemId)
+                    val live = remote?.takeIf { it.streamsKnown }
                     api.playStateApi.reportPlaybackProgress(
                         PlaybackProgressInfo(
                             itemId = state.itemId,
@@ -135,10 +144,11 @@ class TrackActivityPlaybackListener(
                             playMethod = state.playMethod,
                             repeatMode = RepeatMode.REPEAT_NONE,
                             playbackOrder = PlaybackOrder.DEFAULT,
-                            audioStreamIndex = state.audioStreamIndex,
-                            subtitleStreamIndex = state.subtitleStreamIndex,
+                            audioStreamIndex = if (live != null) live.audioStreamIndex else state.audioStreamIndex,
+                            subtitleStreamIndex = if (live != null) live.subtitleStreamIndex else state.subtitleStreamIndex,
                             playSessionId = state.playSessionId,
                             liveStreamId = state.liveStreamId,
+                            playlistItemId = remote?.playlistItemId,
                         ),
                     )
                 }

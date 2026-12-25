@@ -1,3 +1,4 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 pluginManagement {
     repositories {
         google {
@@ -27,6 +28,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Wholphin"
+rootProject.name = "Jukefin"
 include(":app")
 include(":wholphin-mpv-stub")

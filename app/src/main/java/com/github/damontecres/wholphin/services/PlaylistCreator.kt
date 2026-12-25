@@ -1,3 +1,4 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 package com.github.damontecres.wholphin.services
 
 import android.content.Context
@@ -8,6 +9,7 @@ import com.github.damontecres.wholphin.data.model.GetItemsFilter
 import com.github.damontecres.wholphin.data.model.Playlist
 import com.github.damontecres.wholphin.data.model.PlaylistInfo
 import com.github.damontecres.wholphin.data.model.PlaylistItem
+import com.github.damontecres.wholphin.data.model.PlaylistPlayMode
 import com.github.damontecres.wholphin.ui.DetailItemFields
 import com.github.damontecres.wholphin.ui.components.baseItemKinds
 import com.github.damontecres.wholphin.ui.data.SortAndDirection
@@ -51,7 +53,10 @@ class PlaylistCreator
         @param:ApplicationContext private val context: Context,
         private val api: ApiClient,
         private val serverRepository: ServerRepository,
+        val playlistBookmarks: PlaylistBookmarkService,
     ) {
+        private val serverPlaylistQueue = ServerPlaylistQueue(api, serverRepository)
+
         /**
          * Creates a playlist of next up episodes for the given series starting with the given episode
          */
@@ -78,32 +83,6 @@ class PlaylistCreator
             val startIndex =
                 episodeId?.let { episodes.indexOfFirstOrNull { it.id == episodeId } } ?: 0
             return Playlist(episodes.subList(startIndex, episodes.size))
-        }
-
-        /**
-         * Create from a server playlist ID
-         */
-        private suspend fun createFromPlaylistId(
-            playlistId: UUID,
-            startIndex: Int?,
-            sortAndDirection: SortAndDirection,
-            filter: GetItemsFilter,
-        ): Playlist {
-            val request =
-                filter.applyTo(
-                    GetItemsRequest(
-                        userId = serverRepository.currentUser?.id,
-                        parentId = playlistId,
-                        fields = DetailItemFields,
-                        startIndex = startIndex,
-                        limit = Playlist.MAX_SIZE,
-                        sortBy = listOf(sortAndDirection.sort),
-                        sortOrder = listOf(sortAndDirection.direction),
-                        excludeLocationTypes = listOf(LocationType.VIRTUAL),
-                    ),
-                )
-            val items = GetItemsRequestHandler.execute(api, request).content.items
-            return Playlist(items.convertAndAddParts())
         }
 
         private suspend fun createFromCollection(
@@ -161,6 +140,8 @@ class PlaylistCreator
             shuffled: Boolean = false,
             recursive: Boolean = false,
             filter: GetItemsFilter = GetItemsFilter(),
+            mode: PlaylistPlayMode = PlaylistPlayMode.NORMAL,
+            startItemId: UUID? = null,
         ): PlaylistCreationResult =
             when (item.type) {
                 BaseItemKind.BOX_SET,
@@ -270,21 +251,16 @@ class PlaylistCreator
                 }
 
                 BaseItemKind.PLAYLIST -> {
-                    PlaylistCreationResult.Success(
-                        createFromPlaylistId(
-                            playlistId = item.id,
-                            startIndex = startIndex,
-                            sortAndDirection =
-                                if (shuffled) {
-                                    SortAndDirection(ItemSortBy.RANDOM, SortOrder.ASCENDING)
-                                } else {
-                                    sortAndDirection ?: SortAndDirection(
-                                        ItemSortBy.DEFAULT,
-                                        SortOrder.ASCENDING,
-                                    )
-                                },
-                            filter = filter,
-                        ),
+                    // Whole playlist, see ServerPlaylistQueue
+                    serverPlaylistQueue.create(
+                        playlistId = item.id,
+                        mode = mode,
+                        startIndex = startIndex,
+                        startItemId = startItemId,
+                        shuffled = shuffled,
+                        sortAndDirection = sortAndDirection,
+                        filter = filter,
+                        bookmark = if (mode == PlaylistPlayMode.RESUME) playlistBookmarks.get(item.id) else null,
                     )
                 }
 
@@ -425,6 +401,8 @@ class PlaylistCreator
 sealed interface PlaylistCreationResult {
     data class Success(
         val playlist: Playlist,
+        val startPositionMs: Long = 0L,
+        val source: ServerPlaylistSource? = null,
     ) : PlaylistCreationResult
 
     data class Error(

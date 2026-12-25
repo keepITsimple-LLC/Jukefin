@@ -1,3 +1,4 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 package com.github.damontecres.wholphin
 
 import android.content.Context
@@ -284,19 +285,12 @@ class TestMainActivityViewModel {
             every { serverRepository.current } returns MutableStateFlow(currentUser)
             coEvery { intentService.parseIntent(any()) } returns IntentResult.Error("Error")
 
+            // Fork: with a signed-in user a bad intent is reported and left to the normal app
+            // start; it no longer sends the user to the user list.
             val result = viewModel.handleIntent(Intent())
-            assertTrue(result)
+            assertFalse(result)
 
-            val slot = slot<SetupDestination>()
-            verify { setupNavigationManager.navigateTo(capture(slot)) }
-            slot.captured.let { destination ->
-                Assert.assertTrue(
-                    "destination is ${destination::class}",
-                    destination is SetupDestination.UserList,
-                )
-                destination as SetupDestination.UserList
-                Assert.assertEquals(currentUser.server, destination.server)
-            }
+            verify(exactly = 0) { setupNavigationManager.navigateTo(any()) }
         }
 
     @Test

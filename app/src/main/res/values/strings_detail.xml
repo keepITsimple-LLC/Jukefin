@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Jukefin fork: added or modified 2026-12-20. See CHANGES.md. -->
+<!-- Strings of the DUNE detail page restyle (stream "detail"). English only. -->
+<resources>
+    <string name="dune_detail_directed_by">Directed by</string>
+    <string name="dune_detail_runs">Runs</string>
+    <string name="dune_detail_ends">Ends</string>
+    <string name="dune_detail_studio">Studio</string>
+</resources>

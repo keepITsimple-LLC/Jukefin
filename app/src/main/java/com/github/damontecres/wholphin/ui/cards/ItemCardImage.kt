@@ -1,9 +1,11 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 package com.github.damontecres.wholphin.ui.cards
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -42,6 +44,7 @@ import com.github.damontecres.wholphin.ui.LocalImageUrlService
 import com.github.damontecres.wholphin.ui.gt
 import com.github.damontecres.wholphin.ui.isNotNullOrBlank
 import com.github.damontecres.wholphin.ui.logCoilError
+import com.github.damontecres.wholphin.ui.theme.isDuneTheme
 import org.jellyfin.sdk.model.api.ImageType
 
 /**
@@ -92,6 +95,7 @@ fun ItemCardImage(
         modifier = modifier,
         useFallbackText = useFallbackText,
         contentScale = contentScale,
+        resolutionBadge = if (showOverlay) duneResolutionBadge(item) else null,
     )
 }
 
@@ -108,6 +112,7 @@ fun ItemCardImage(
     modifier: Modifier = Modifier,
     useFallbackText: Boolean = true,
     contentScale: ContentScale = ContentScale.Fit,
+    resolutionBadge: String? = null,
     fallback: @Composable BoxScope.() -> Unit = {
         ItemCardImageFallback(
             name = name,
@@ -148,6 +153,7 @@ fun ItemCardImage(
                 modifier = Modifier,
             )
         }
+        resolutionBadge?.let { DuneResolutionBadge(it, Modifier.align(Alignment.TopStart)) }
     }
 }
 
@@ -209,8 +215,8 @@ fun ItemCardImageOverlay(
             verticalAlignment = Alignment.CenterVertically,
             modifier =
                 Modifier
-                    .align(Alignment.TopStart)
-                    .padding(4.dp),
+                    .align(if (isDuneTheme()) Alignment.BottomEnd else Alignment.TopStart)
+                    .padding(if (isDuneTheme()) DuneBadgeStyle.favoritePadding else PaddingValues(4.dp)),
         ) {
             if (numberOfVersions > 1) {
                 Box(
@@ -250,7 +256,7 @@ fun ItemCardImageOverlay(
                     modifier =
                         Modifier
                             .background(
-                                AppColors.TransparentBlack50,
+                                badgeBackground(AppColors.TransparentBlack50),
                                 shape = RoundedCornerShape(25),
                             ),
                 ) {

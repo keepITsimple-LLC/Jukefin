@@ -1,3 +1,4 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 package com.github.damontecres.wholphin.ui.preferences
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -71,6 +72,7 @@ fun SwitchColors(): SwitchColors {
         AppThemeColors.UNRECOGNIZED,
         AppThemeColors.PURPLE,
         AppThemeColors.BLUE,
+        AppThemeColors.DUNE,
         -> {
             SwitchDefaults.colors()
         }

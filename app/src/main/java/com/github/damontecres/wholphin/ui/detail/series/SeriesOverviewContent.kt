@@ -1,3 +1,4 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 package com.github.damontecres.wholphin.ui.detail.series
 
 import androidx.compose.animation.AnimatedVisibility
@@ -59,6 +60,7 @@ import com.github.damontecres.wholphin.ui.components.LoadingPage
 import com.github.damontecres.wholphin.ui.components.TabDetails
 import com.github.damontecres.wholphin.ui.components.TabRow
 import com.github.damontecres.wholphin.ui.components.TitleOrLogo
+import com.github.damontecres.wholphin.ui.detail.dune.DuneDetailBackdrop
 import com.github.damontecres.wholphin.ui.formatSeasonNumber
 import com.github.damontecres.wholphin.ui.ifElse
 import com.github.damontecres.wholphin.ui.logTab
@@ -144,6 +146,7 @@ fun SeriesOverviewContent(
             modifier
                 .fillMaxWidth(),
     ) {
+        DuneDetailBackdrop(preferences)
         Column(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier =

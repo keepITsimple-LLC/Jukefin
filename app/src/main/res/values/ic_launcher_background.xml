@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Jukefin fork: added or modified 2026-12-20. See CHANGES.md. -->
 <resources>
-    <color name="ic_launcher_background">#101010</color>
+    <color name="ic_launcher_background">#08292c</color>
 </resources>

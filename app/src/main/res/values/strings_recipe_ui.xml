@@ -1,0 +1,249 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Jukefin fork: added or modified 2026-12-20. See CHANGES.md. -->
+<resources>
+    <!-- Smart playlists: editor screens and entry points (fork addition, round 3). English only for now. -->
+
+    <!-- Font Awesome glyphs used by the smart playlist entries -->
+    <string name="recipe_fa_plus" translatable="false">&#xf067;</string>
+    <string name="recipe_fa_pen" translatable="false">&#xf304;</string>
+    <string name="recipe_fa_wand" translatable="false">&#xf0d0;</string>
+
+    <!-- Entry points -->
+    <string name="recipe_new">New smart playlist</string>
+    <string name="recipe_edit">Edit recipe</string>
+    <string name="recipe_make">Create smart copy</string>
+    <string name="recipe_smart_playlists">Smart playlists</string>
+    <!-- A saved recipe without a playlist yet. %1$s = name -->
+    <string name="recipe_unbuilt">Edit %1$s (not built yet)</string>
+    <!-- Playlist page buttons and Playlists grid menu entries of a smart playlist -->
+    <string name="rebuild_playlist">Rebuild playlist</string>
+    <string name="rebuild_and_play">Rebuild and play</string>
+    <!-- Playlists grid menu entry, shown when the user has at least one recipe -->
+    <string name="recipe_rebuild_all">Rebuild all smart playlists</string>
+    <!-- Result of Rebuild all smart playlists -->
+    <string name="recipe_all_title">Rebuild all smart playlists</string>
+    <string name="recipe_all_built">Built</string>
+    <string name="recipe_all_skipped">Skipped</string>
+    <!-- %1$s = playlist name, %2$s = why it was not built -->
+    <string name="recipe_all_skipped_line">%1$s: %2$s</string>
+    <string name="recipe_all_close">Close</string>
+
+    <!-- Editor -->
+    <string name="recipe_editor_title_new">New smart playlist</string>
+    <string name="recipe_editor_title_edit">Edit smart playlist</string>
+    <string name="recipe_loading">Loading…</string>
+    <string name="recipe_group_playlist">Playlist</string>
+    <string name="recipe_name">Recipe name</string>
+    <string name="recipe_name_missing">Not set</string>
+    <string name="recipe_length">Length</string>
+    <!-- Jukefin 2026-12-23: all matches is opt-in and still respects the final queue limit. -->
+    <string name="recipe_length_fixed">Set a number</string>
+    <string name="recipe_length_all">All matching episodes</string>
+    <string name="recipe_length_all_media">All matching items</string>
+    <string name="recipe_length_all_hint">Up to 20,000 entries including fillers</string>
+    <string name="recipe_length_total">%1$d total with fillers</string>
+    <string name="recipe_length_overflow">%1$d entries exceed the 20,000 limit. Narrow the filters or reduce the length or fillers.</string>
+    <string name="recipe_length_blocks">Some matches have no place in the rotation. Include every source in the repeating blocks or set a fixed length.</string>
+    <string name="recipe_length_source">Could not read the whole source. Narrow the sources or filters, then retry.</string>
+    <string name="recipe_filler_repeat">Fillers will repeat after the pool runs out.</string>
+    <!-- %1$d = the largest length -->
+    <string name="recipe_length_hint">Main items, 1 to %1$d</string>
+    <!-- %1$d = most main items -->
+    <string name="recipe_length_value">%1$d main items (fillers come on top)</string>
+
+    <string name="recipe_group_sources">Sources</string>
+    <string name="recipe_add_source">Add source</string>
+    <string name="recipe_add_source_summary">Show, collection, genre, tag, studio or network, person, library</string>
+    <string name="recipe_choose_source_type">Add a source</string>
+    <string name="recipe_kind_show">Show</string>
+    <string name="recipe_kind_collection">Collection</string>
+    <string name="recipe_kind_genre">Genre</string>
+    <string name="recipe_kind_tag">Tag</string>
+    <string name="recipe_kind_studio">Studio or network</string>
+    <string name="recipe_kind_person">Person</string>
+    <string name="recipe_kind_library">Library</string>
+    <string name="recipe_media_movies">Movies</string>
+    <string name="recipe_media_shows">Shows</string>
+    <string name="recipe_media_both">Movies and shows</string>
+    <string name="recipe_choose_media_kind">Movies, shows or both?</string>
+    <string name="recipe_seasons_all">all seasons</string>
+    <!-- %1$s = season numbers -->
+    <string name="recipe_seasons_some">seasons %1$s</string>
+    <string name="recipe_with_specials">with specials</string>
+    <string name="recipe_with_back_to_back">may play back to back</string>
+    <!-- %1$d = items the source found -->
+    <string name="recipe_source_matches">%1$d match</string>
+    <string name="recipe_source_change">Change</string>
+    <string name="recipe_source_media_kind">Movies, shows or both</string>
+    <string name="recipe_source_seasons">Seasons</string>
+    <string name="recipe_seasons_explain">Tick the seasons to use. Nothing ticked: all seasons.</string>
+    <string name="recipe_specials">Specials</string>
+    <!-- %1$d = season number -->
+    <string name="recipe_season_number">Season %1$d</string>
+    <string name="recipe_source_seasons_hint">Season numbers, for example 1, 2, 5 (empty: all seasons)</string>
+    <string name="recipe_source_specials_on">Include specials</string>
+    <string name="recipe_source_specials_off">Leave out specials</string>
+    <string name="recipe_move_up">Move up</string>
+    <string name="recipe_move_down">Move down</string>
+    <string name="recipe_remove">Remove</string>
+
+    <string name="recipe_group_filters">Filters</string>
+    <string name="recipe_unwatched_only">Unwatched only</string>
+    <string name="recipe_watched_after">Unwatched first, then watched</string>
+    <string name="recipe_year_from">First year</string>
+    <string name="recipe_year_to">Last year</string>
+    <string name="recipe_year_hint">A year such as 1999 (empty: any)</string>
+    <string name="recipe_any">Any</string>
+    <string name="recipe_ratings">Parental ratings</string>
+    <string name="recipe_min_rating">Lowest community rating</string>
+    <string name="recipe_favorites_only">Favourites only</string>
+    <string name="recipe_min_runtime">Shortest runtime</string>
+    <string name="recipe_max_runtime">Longest runtime</string>
+    <!-- %1$d = minutes -->
+    <string name="recipe_minutes">%1$d min</string>
+
+    <string name="recipe_group_order">Order</string>
+    <string name="recipe_order">Order</string>
+    <string name="recipe_order_shuffle">Shuffle</string>
+    <string name="recipe_order_even">Even rotation</string>
+    <string name="recipe_order_blocks">Blocks</string>
+    <string name="recipe_order_anchor">Anchor</string>
+    <string name="recipe_order_shuffle_explain">Everything in random order.</string>
+    <string name="recipe_order_even_explain">The same number from every show or source, spread out evenly.</string>
+    <string name="recipe_order_blocks_explain">A repeating cycle, for example 2 from one source, then 2 from another.</string>
+    <string name="recipe_order_anchor_explain">Runs from one source, with one item from the others between the runs.</string>
+    <!-- %1$d = block number -->
+    <string name="recipe_block_title">Block %1$d</string>
+    <!-- %1$d = items, %2$s = source -->
+    <string name="recipe_block_value">%1$d from %2$s</string>
+    <string name="recipe_block_source">Source</string>
+    <string name="recipe_block_count">Items in a row</string>
+    <string name="recipe_add_block">Add block</string>
+    <!-- Opening blocks of the Blocks order, played once before the cycle. %1$d = number -->
+    <string name="recipe_lead_title">Opening block %1$d</string>
+    <string name="recipe_add_lead">Opening blocks (played once)</string>
+    <string name="recipe_lead_explain">Add a block played once at the start, before the cycle repeats.</string>
+    <string name="recipe_anchor_source">Anchor source</string>
+    <string name="recipe_anchor_run">Run length</string>
+    <!-- %1$d = items per run -->
+    <string name="recipe_anchor_run_value">%1$d in a row</string>
+    <string name="recipe_no_back_to_back">Never two from the same group in a row</string>
+    <string name="recipe_episodes_in_order">Keep each show\'s episodes in order</string>
+    <!-- Show source menu, shown while "never two from the same group in a row" is on -->
+    <string name="recipe_source_back_to_back">May play back to back</string>
+    <string name="recipe_source_back_to_back_explain">Its episodes may follow each other; the other shows are still kept apart.</string>
+    <string name="recipe_on">On</string>
+    <string name="recipe_off">Off</string>
+
+    <string name="recipe_group_filler">Filler</string>
+    <string name="recipe_filler">Filler between items</string>
+    <string name="recipe_filler_change">Change filler source</string>
+    <string name="recipe_filler_remove">No filler</string>
+    <string name="recipe_filler_unwatched">Prefer unwatched fillers</string>
+    <string name="recipe_filler_per_gap">Fillers per gap</string>
+    <string name="recipe_filler_names">Leave out names containing</string>
+    <string name="recipe_filler_names_hint">Words separated by commas</string>
+    <string name="recipe_filler_tags">Leave out tags</string>
+    <string name="recipe_filler_words">Leave out words</string>
+    <string name="recipe_filler_words_explain">Leaves out fillers with this whole word in the name or file name.</string>
+    <string name="recipe_filler_unique">Unique across smart playlists</string>
+    <string name="recipe_filler_unique_explain">Skips fillers already in your other smart playlists while enough are left.</string>
+    <string name="recipe_none">None</string>
+    <string name="recipe_choose_filler_type">Filler source</string>
+
+    <string name="recipe_group_actions">Save</string>
+    <string name="recipe_save">Save</string>
+    <string name="recipe_save_build">Save and build</string>
+    <string name="recipe_delete">Delete recipe</string>
+    <!-- %1$s = recipe name -->
+    <string name="recipe_delete_title">Delete the recipe of %1$s?</string>
+    <string name="recipe_delete_body">The playlist stays as a normal playlist unless you remove it too.</string>
+    <string name="recipe_delete_only">Delete recipe only</string>
+    <string name="recipe_delete_with_playlist">Also remove the playlist</string>
+    <string name="recipe_discard_title">Leave without saving?</string>
+    <string name="recipe_discard_body">Your changes to this smart playlist are lost.</string>
+    <string name="recipe_discard">Leave</string>
+
+    <string name="recipe_count_none">Add a source to see how many items match.</string>
+    <string name="recipe_counting">Counting…</string>
+    <!-- %1$d = items found, %2$d = items used -->
+    <string name="recipe_count">%1$d match, %2$d used</string>
+    <!-- %1$d = fillers -->
+    <string name="recipe_count_fillers">%1$d fillers available</string>
+
+    <!-- Results -->
+    <string name="recipe_save_failed">The recipe could not be saved.</string>
+    <string name="recipe_delete_failed">The recipe could not be deleted.</string>
+    <!-- %1$s = name -->
+    <string name="recipe_saved">%1$s saved</string>
+    <string name="recipe_deleted">%1$s deleted</string>
+    <!-- %1$s = name -->
+    <string name="recipe_building">Building %1$s</string>
+    <string name="recipe_build_starting">Starting…</string>
+    <!-- %1$s = name, %2$d = main items, %3$d = fillers -->
+    <string name="recipe_build_done">%1$s built: %2$d items, %3$d fillers</string>
+    <!-- %1$s = name, %2$s = what went wrong -->
+    <string name="recipe_build_failed">%1$s was not built: %2$s</string>
+    <!-- %1$s = name -->
+    <string name="recipe_play_skipped">%1$s was built; it was not started because something is playing</string>
+
+    <!-- Pickers -->
+    <string name="recipe_picker_search">Search</string>
+    <!-- %1$s = search text -->
+    <string name="recipe_picker_no_match">Nothing matches \"%1$s\".</string>
+    <string name="recipe_picker_done">Done</string>
+    <plurals name="recipe_picker_add">
+        <item quantity="one">Add %d</item>
+        <item quantity="other">Add %d</item>
+    </plurals>
+    <string name="recipe_empty_shows">This server has no shows.</string>
+    <string name="recipe_empty_collections">This server has no collections.</string>
+    <string name="recipe_empty_genres">This server has no genres for that choice.</string>
+    <string name="recipe_empty_tags">This server has no tags for that choice.</string>
+    <string name="recipe_empty_studios">This server has no studios or networks for that choice.</string>
+    <string name="recipe_empty_people">No people found. Search for a name.</string>
+    <string name="recipe_empty_libraries">This server has no movie or show libraries.</string>
+    <string name="recipe_empty_ratings">This server has no parental ratings.</string>
+
+    <!-- One-line description of a recipe, e.g. "3 shows, unwatched, even rotation, 3 fillers per gap" -->
+    <plurals name="recipe_summary_shows">
+        <item quantity="one">%d show</item>
+        <item quantity="other">%d shows</item>
+    </plurals>
+    <plurals name="recipe_summary_collections">
+        <item quantity="one">%d collection</item>
+        <item quantity="other">%d collections</item>
+    </plurals>
+    <plurals name="recipe_summary_genres">
+        <item quantity="one">%d genre</item>
+        <item quantity="other">%d genres</item>
+    </plurals>
+    <plurals name="recipe_summary_tags">
+        <item quantity="one">%d tag</item>
+        <item quantity="other">%d tags</item>
+    </plurals>
+    <plurals name="recipe_summary_studios">
+        <item quantity="one">%d studio or network</item>
+        <item quantity="other">%d studios or networks</item>
+    </plurals>
+    <plurals name="recipe_summary_people">
+        <item quantity="one">%d person</item>
+        <item quantity="other">%d people</item>
+    </plurals>
+    <plurals name="recipe_summary_libraries">
+        <item quantity="one">%d library</item>
+        <item quantity="other">%d libraries</item>
+    </plurals>
+    <string name="recipe_summary_no_sources">no sources yet</string>
+    <string name="recipe_summary_unwatched">unwatched</string>
+    <string name="recipe_summary_favorites">favourites</string>
+    <string name="recipe_summary_opening">with an opening</string>
+    <plurals name="recipe_summary_back_to_back">
+        <item quantity="one">%d show back to back</item>
+        <item quantity="other">%d shows back to back</item>
+    </plurals>
+    <plurals name="recipe_summary_fillers">
+        <item quantity="one">%d filler per gap</item>
+        <item quantity="other">%d fillers per gap</item>
+    </plurals>
+</resources>

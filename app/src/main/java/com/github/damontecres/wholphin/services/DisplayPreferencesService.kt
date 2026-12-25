@@ -1,3 +1,4 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 package com.github.damontecres.wholphin.services
 
 import android.content.Context
@@ -54,6 +55,6 @@ class DisplayPreferencesService
 
         companion object {
             const val DEFAULT_DISPLAY_PREF_ID = "default"
-            val DEFAULT_CLIENT = if (BuildConfig.DEBUG) "Wholphin (Debug)" else "Wholphin"
+            val DEFAULT_CLIENT = if (BuildConfig.DEBUG) "Jukefin (Debug)" else "Jukefin"
         }
     }

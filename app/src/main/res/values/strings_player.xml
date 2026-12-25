@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Jukefin fork: added or modified 2026-12-20. See CHANGES.md. -->
+<resources>
+    <!-- Fork additions of the player (stream "player"). English only for now. -->
+
+    <!-- Player settings menu entry: when on, playback stops when the item that is playing ends -->
+    <string name="player_stop_after" translatable="false">Stop after this item</string>
+    <!-- Player settings menu entry: stop playback after a chosen time -->
+    <string name="player_sleep_timer" translatable="false">Sleep timer</string>
+    <string name="player_extras_on" translatable="false">On</string>
+    <string name="player_extras_off" translatable="false">Off</string>
+    <!-- Sleep timer choice, %1$d = minutes -->
+    <string name="player_sleep_minutes" translatable="false">%1$d min</string>
+    <!-- Sleep timer menu entry while it runs, %1$d = minutes left (rounded up) -->
+    <string name="player_sleep_left" translatable="false">%1$d min left</string>
+    <!-- Label shown over the video while "Stop after this item" is armed -->
+    <string name="player_indicator_stop_after" translatable="false">Stops after this item</string>
+    <!-- Label shown over the video while the sleep timer runs, %1$d = minutes left -->
+    <string name="player_indicator_sleep" translatable="false">Sleep in %1$d min</string>
+
+    <!-- Advanced settings, ExoPlayer options -->
+    <string name="player_reset_decoder" translatable="false">Reset video decoder when the resolution changes</string>
+    <string name="player_reset_decoder_summary" translatable="false">Use a new video decoder when the next item has another resolution or codec. Fixes a black picture on some TVs.</string>
+    <string name="player_fix_audio_sync" translatable="false">Fix audio sync after a seek</string>
+    <string name="player_fix_audio_sync_summary" translatable="false">When the TV\'s audio clock breaks after a seek, go back to the position that was heard and re-open the audio. Fixes sound running behind the picture on some TVs.</string>
+</resources>

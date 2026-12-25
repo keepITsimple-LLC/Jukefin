@@ -1,3 +1,4 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 package com.github.damontecres.wholphin.ui.cards
 
 import androidx.compose.foundation.background
@@ -14,13 +15,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.Card
 import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
@@ -32,6 +33,7 @@ import com.github.damontecres.wholphin.ui.PreviewTvSpec
 import com.github.damontecres.wholphin.ui.components.Genre
 import com.github.damontecres.wholphin.ui.setup.rememberIdColor
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
+import com.github.damontecres.wholphin.ui.theme.isDuneTheme
 import java.util.UUID
 
 @Composable
@@ -62,7 +64,7 @@ fun GenreCard(
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
     val background = rememberIdColor(genreId).copy(alpha = .6f)
-    Card(
+    ThemedCard(
         modifier = modifier,
         onClick = onClick,
         onLongClick = onLongClick,
@@ -78,7 +80,7 @@ fun GenreCard(
                 Modifier
                     .aspectRatio(AspectRatios.WIDE)
                     .fillMaxSize()
-                    .clip(RoundedCornerShape(8.dp)),
+                    .clip(if (isDuneTheme()) RectangleShape else RoundedCornerShape(8.dp)),
         ) {
             if (imageUrl != null) {
                 AsyncImage(

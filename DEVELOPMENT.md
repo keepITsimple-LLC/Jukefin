@@ -1,105 +1,67 @@
-# Wholphin developer's guide
+# Build Jukefin
 
-See also the [Contributing](CONTRIBUTING.md) guide for general information on contributing to the project.
+You need a Jellyfin server and permission to use it. Apps built from this tree install separately from Wholphin. Sign in with your own account. Your existing Jellyfin library and playlists stay on the server, but device preferences, bookmarks and Jukefin's recipe settings are separate.
 
-##  Overview
+## Try the debug build
 
-This project is an Android TV client for Jellyfin. It is written in Kotlin and uses the official [Jellyfin Kotlin SDK](https://github.com/jellyfin/jellyfin-sdk-kotlin) to interact with the server.
+Use JDK 17, the included Gradle wrapper and the Android SDK with platform 37 and build tools 36.0.0. Set `ANDROID_HOME` or put `sdk.dir` in a local, untracked `local.properties`. Use `gradlew.bat` in place of `./gradlew` on Windows.
 
-The app is a single Activity (`MainActivity`) with MVVM architecture.
+```sh
+./gradlew testDefaultDebugUnitTest assembleDefaultDebug
+```
 
-The app uses:
-* [Compose](https://developer.android.com/jetpack/compose) for the UI
-* [Navigation 3](https://developer.android.com/guide/navigation/navigation-3) for navigating app screen
-* [Room](https://developer.android.com/training/data-storage/room) & [DataStore](https://developer.android.com/topic/libraries/architecture/datastore) for local data storage
-* [Hilt](https://developer.android.com/training/dependency-injection/hilt-android) for dependency injection
-* [Media3/ExoPlayer](https://developer.android.com/media/media3/exoplayer) for media playback
-* [MPV/libmpv](https://github.com/mpv-player/mpv) for media playback
-* [Coil](https://coil-kt.github.io/coil/) for image loading
-* [OkHttp](https://square.github.io/okhttp/) for HTTP requests
+Look in `app/build/outputs/apk/default/debug/`. Use the APK for your TV's ABI or the universal APK. To sideload with Android platform tools, authorize your own TV, use `adb devices` to find its serial, then replace both arguments below:
 
-## Getting started
+```sh
+adb -s TV_SERIAL install -r PATH_TO_APK
+```
 
-We follow GitHub's fork & pull request model for contributions.
+The debug app has its own package, `llc.keepitsimple.jukefin.debug`. It doesn't install updates. A debug build without the native extensions uses the platform player and an MPV stub. Don't select MPV in that build.
 
-After forking and cloning your fork, you can import the project into Android Studio.
+## Build a release
 
-### Development environment
+Use a clean [Wholphin extensions v0.2.4](https://github.com/damontecres/wholphin-extensions/tree/v0.2.4) checkout on Linux x86_64, JDK 21 and NDK 29.0.14206865 for the native build. Install the upstream build prerequisites plus Python 3, curl, tar, autoconf, automake, libtool, pkg-config, m4 and gettext. Set `ANDROID_HOME` and put the NDK toolchain on your path. Run these commands from the Jukefin checkout. Do not use the stock MPV package or restore an upstream binary cache.
 
-It is recommended to use a recent version of [Android Studio](https://developer.android.com/studio). Make sure the [version is compatible](https://developer.android.com/build/releases/gradle-plugin#android_gradle_plugin_and_android_studio_compatibility) with Wholphin's AGP version.
+```sh
+export NDK_PATH="$ANDROID_HOME/ndk/29.0.14206865"
+export PATH="$NDK_PATH/toolchains/llvm/prebuilt/linux-x86_64/bin:$NDK_PATH:$PATH"
+git clone -b v0.2.4 https://github.com/damontecres/wholphin-extensions ../extensions
+python3 native/prepare.py ../extensions
+(
+  set -e
+  cd ../extensions/wholphin-mpv/src/native
+  export cores=4
+  for arch in x86_64 arm64 armv7l; do ./buildall.sh --arch "$arch" mpv; done
+  cd ../../..
+  ./gradlew :wholphin-mpv:assembleRelease
+  ./wholphin-media3/build_decoders.sh "$NDK_PATH"
+)
+```
 
-Code formatting should follow [ktlint's](https://github.com/pinterest/ktlint) rules. Find the `ktlint` version in [`.pre-commit-config.yaml`](./.pre-commit-config.yaml). Optionally, install the [ktlint plugin](https://plugins.jetbrains.com/plugin/15057-ktlint) in Android Studio to run automatically. Configure the version in `Settings->Tools->KtLint->Ruleset Version`.
+The MPV recipe pins the checked-out revisions and verifies the downloaded archives. The online Media3 build script follows a moving `cpu_features` branch. The revision used for local testing was `4814778e45acc394b37ca0837441ad32a2305bb1`. This repository does not distribute a native source archive or compiled extensions. The Media3 decoder set is unchanged. Copy the results from `wholphin-media3/libs` and `wholphin-mpv/build/outputs/aar` into `app/libs/`:
 
-Also, it's recommend to add an extra ruleset jar for Compose-specific KtLint: https://mrmans0n.github.io/compose-rules/ktlint/#using-with-ktlint-cli-or-the-ktlint-intellij-plugin
+- `lib-decoder-av1-release.aar`
+- `lib-decoder-ffmpeg-release.aar`
+- `wholphin-mpv-release.aar`
 
-Also setup [pre-commit](https://github.com/pre-commit/pre-commit) which will run `ktlint` as well on each commit, plus check for other common issues.
+Release builds require local libraries for `arm64-v8a`, `armeabi-v7a` and `x86_64`. The build checks the player's embedded FFmpeg configuration for each architecture. This catches the stock GPLv3 build; it isn't a substitute for reviewing licenses and sources. Keep credentials and binaries out of Git.
 
-#### Extensions
+```sh
+./gradlew testDefaultDebugUnitTest assembleDefaultRelease
+```
 
-Wholphin uses several native components for extra playback compatibility. This includes Media3 ffmpeg/av1 decoders and `libmpv`. These extensions are not required to build the app, but without them some functionality will not work.
+The output directory is `app/build/outputs/apk/default/release/`. An unsigned APK is not installable as-is. Sign your own builds with a key you control. For local Gradle signing set `release.signing.config=fork`, `fork.keystore` (absolute path), `fork.storePassword`, `fork.keyAlias` and `fork.keyPassword` in your ignored `local.properties`. Keep the keystore outside the repository. Updates have to be signed by the same key. A self-signed copy can't update to someone else's signed build.
 
-If you want to include these in a local build, see the [instructions here](https://github.com/damontecres/wholphin-extensions?tab=readme-ov-file#usage) for configuring the repository.
+## Google Play
 
-You can also build the extensions locally from https://github.com/damontecres/wholphin-extensions and include them in `app/libs`. The gradle build dependency resolution prefers these local files over fetching from the remote maven registry.
+Run `./gradlew bundleAppstoreRelease` separately from the APK build. The appstore variant disables self-updates and removes the package installation permission. Keep the upload key separate from the sideload key. Do not distribute debug or QA packages.
 
-Finally, if no `wholphin-mpv` implementation is found, `wholphin-mpv-stub` will be used. This allows the app to compile, but any runtime usage of MPV will throw an exception.
+## Update channel
 
-## Code organization
+Only sideloaded release builds use the in-app updater. Under **Settings → About**, select **Check for updates**. Optional automatic checks run at app start, at most once in 12 hours. Turn them on under **Advanced settings → Updates**. They notify you; they never start an installation. Checks use the public GitHub API without Jellyfin credentials. The app doesn't contact Wholphin for updates.
 
-Code is split into several packages:
-- `data` - app-specific data models and services
-- `preferences` - Non-UI related code for user settings and preferences
-- `services` - hilt injectable services often used by ViewModels for API calls
-- `ui` - User interface code and ViewModels
-- `util` - Utility classes and functions
+The updater reads `https://api.github.com/repos/keepITsimple-LLC/Jukefin/releases/latest`. A missing release or a source-only release has no compatible download. Drafts and prereleases are not offered. A stable release must have a `vMAJOR.MINOR.PATCH` tag matching the APK version name without the `v`. Increase both `forkVersionCode` and `forkVersionName` in `app/build.gradle.kts`. Upload the final signed files without renaming them, for example `Jukefin-1.2.3-arm64-v8a.apk` or `Jukefin-1.2.3.apk` for the universal build. GitHub must report a SHA-256 digest and size for each uploaded APK.
 
-### Settings
+The app prefers a matching architecture and falls back to the universal build. It checks the download size and digest, package ID, version name, increasing Android version code and signing identity before handing the file to Android. Allow Jukefin as an installation source if the TV asks. Android still requires your confirmation. The updater uses a private cache, not the shared Downloads folder.
 
-There are a few different ways user settings are stored:
-1. `AppPreferences` via DataStore
-2. Room database
-3. Key-Value DataStore
-
-#### App preferences
-
-These are generally settings that apply across the whole app regardless of the currently active user.
-
-The `AppPreferences` object can be retrieved from the `UserPreferencesService` or directly via injecting `DataStore<AppPreferences>`.
-
-The `AppPreference` (note the `s` differences) objects are used to create the UI for configuring settings using the composable functions in `com.github.damontecres.wholphin.ui.preferences`.
-
-##### How to add a new app setting
-
-1. Add entry in `WholphinDataStore.proto` & build to generate classes
-2. Add new `AppPreference` object in `AppPreference.kt`
-3. Add new object to a `PreferenceGroup` (listed in `AppPreference.kt`)
-4. Update `AppPreferencesSerializer` to set the default value for new installs
-5. If needed, update `AppUpgradeHandler` to set the default value for app upgrades
-    - Since preferences use proto3, the [default values](https://protobuf.dev/programming-guides/proto3/#default) are zero, false, or the first enum, so only need this step if the default value is different
-
-#### Room settings
-
-These are settings were generally are applied per user. They are stored in several different tables. The entities are defined in `com.github.damontecres.wholphin.data.model`.
-
-Additionally, all server and user info for both Jellyfin and Seerr are stored in Room tables.
-
-Some examples are:
-- `JellyfinServer`
-- `JellyfinUser`
-- `SeerrServer`
-- `LibraryDisplayInfo`
-- `ItemPlayback`
-
-Some of the models, such as `GetItemsFilter` or `ViewOptions`, are stored as JSON in a column instead of defined entities. This should be used sparingly.
-
-#### Key-value settings
-
-These settings are similar to Room ones and are usually stored per user. These can be accessed via `KeyValueService`. The values are `@Serializable` objects saved as JSON.
-
-This should be used sparingly.
-
-#### Experimental
-
-Some settings are considered "experimental". These may cause instabilities or may need further testing. They may be changed or removed any time.
-
-These are stored in the `ExperimentalPreferences` object in `AppPreferences`. Accessing them should always be gated with `ExperimentalPreferences.enabled`. There are a few helper functions for this purpose.
+The repository workflow runs tests only. It doesn't sign or publish anything. Before distributing binaries, verify the APKs and provide the corresponding source and notices for the app and native components.

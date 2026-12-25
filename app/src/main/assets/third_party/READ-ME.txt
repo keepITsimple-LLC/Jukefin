@@ -1,0 +1,35 @@
+Jukefin: selected third-party notices
+
+This supplement preserves notices for the components below. It does not
+change the license of the application or replace other components' terms.
+
+Wholphin v1.1.2: https://github.com/damontecres/Wholphin/tree/v1.1.2
+The original GPL version 2 text is in Wholphin-GPL-2.0.txt. See CHANGES.md
+in the application source for modifications and attribution.
+
+Adaptations of DUNE - Jellyfin Android TV Client
+Copyright (C) 2023-2025 Sam42a
+Original Jellyfin Android TV: Copyright (C) 2017-2025 Jellyfin Contributors
+This product includes software developed by the Jellyfin Project (https://jellyfin.org/).
+See DUNE-NOTICE.txt for the unmodified notice from DUNE. Its dependency
+list, paths and version information refer to DUNE itself, not Jukefin.
+https://github.com/Sam42a/DUNE/blob/bab9d3c8a29ea92cdfcbd51ffa2969d0018fc71f/NOTICE
+
+Jellyfin Kotlin SDK 1.7.1: https://github.com/jellyfin/jellyfin-sdk-kotlin/tree/v1.7.1
+This application uses the Jellyfin Kotlin SDK. The SDK and its use are
+covered by the GNU Lesser General Public License version 3. See
+Jellyfin-SDK-LGPL-3.0.txt and GPL-3.0.txt. These texts apply to the SDK;
+they are not a relicensing of Wholphin or this application.
+
+Droid Sans Fallback 2.56 (subfont.ttf)
+Digitized data copyright Google Corporation © 2006. See Apache-2.0.txt.
+
+Roboto Regular and Bold 3.009
+Copyright 2011 The Roboto Project Authors (https://github.com/googlefonts/roboto-classic)
+See Roboto-OFL-1.1.txt.
+
+Font Awesome 6 Free Solid 6.5.1 (fa_solid_900.ttf)
+Copyright (c) Font Awesome. Copyright (c) 2023 Fonticons, Inc.
+See the fonts section of Font-Awesome-Free-6.5.1.txt (SIL OFL 1.1).
+
+AndroidX, Compose and Media3: see Apache-2.0.txt and the application credits.

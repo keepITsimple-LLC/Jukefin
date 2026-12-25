@@ -1,25 +1,34 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 package com.github.damontecres.wholphin.ui.detail
 
 import android.content.Context
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
@@ -29,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewModelScope
 import androidx.tv.material3.LocalTextStyle
 import androidx.tv.material3.MaterialTheme
@@ -41,12 +51,15 @@ import com.github.damontecres.wholphin.preferences.UserPreferences
 import com.github.damontecres.wholphin.services.MediaManagementService
 import com.github.damontecres.wholphin.services.MusicService
 import com.github.damontecres.wholphin.services.NavigationManager
+import com.github.damontecres.wholphin.services.PlaylistBookmarkService
 import com.github.damontecres.wholphin.ui.FontAwesome
 import com.github.damontecres.wholphin.ui.cards.FavoriteIndicator
 import com.github.damontecres.wholphin.ui.cards.WatchedIcon
 import com.github.damontecres.wholphin.ui.collectLatestIn
 import com.github.damontecres.wholphin.ui.components.BasicDialog
 import com.github.damontecres.wholphin.ui.components.Button
+import com.github.damontecres.wholphin.ui.components.ExpandableFaButton
+import com.github.damontecres.wholphin.ui.components.ExpandablePlayButton
 import com.github.damontecres.wholphin.ui.components.CollectionFolderState
 import com.github.damontecres.wholphin.ui.components.CollectionFolderViewContent
 import com.github.damontecres.wholphin.ui.components.CollectionFolderViewModel
@@ -75,10 +88,14 @@ import com.github.damontecres.wholphin.ui.launchDefault
 import com.github.damontecres.wholphin.ui.launchIO
 import com.github.damontecres.wholphin.ui.main.settings.MoveDirection
 import com.github.damontecres.wholphin.ui.nav.Destination
+import com.github.damontecres.wholphin.ui.recipes.RecipeBuildOverlay
+import com.github.damontecres.wholphin.ui.recipes.RecipePlaylistButtons
+import com.github.damontecres.wholphin.ui.recipes.rememberRecipePlaylistPage
 import com.github.damontecres.wholphin.ui.roundMinutes
 import com.github.damontecres.wholphin.ui.roundSeconds
 import com.github.damontecres.wholphin.ui.showToast
 import com.github.damontecres.wholphin.ui.toServerString
+import com.github.damontecres.wholphin.ui.tryRequestFocus
 import com.github.damontecres.wholphin.ui.util.LocalClock
 import com.github.damontecres.wholphin.util.ApiRequestPager
 import com.github.damontecres.wholphin.util.successValue
@@ -88,6 +105,7 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
@@ -104,6 +122,7 @@ import org.jellyfin.sdk.model.api.SortOrder
 import org.jellyfin.sdk.model.extensions.ticks
 import timber.log.Timber
 import java.util.UUID
+import kotlin.time.Duration
 
 @HiltViewModel(assistedFactory = PlaylistViewModel.Factory::class)
 class PlaylistViewModel
@@ -116,6 +135,7 @@ class PlaylistViewModel
         musicService: MusicService,
         mediaManagementService: MediaManagementService,
         private val serverRepository: ServerRepository,
+        private val bookmarkService: PlaylistBookmarkService,
         @Assisted itemId: UUID,
         @Assisted private val collectionState: StateFlow<CollectionFolderState>,
     ) : MusicViewModel(itemId, context, api, musicService, navigationManager, mediaManagementService) {
@@ -237,6 +257,16 @@ class PlaylistViewModel
                 }
         }
 
+        /**
+         * Re-read whether this playlist has a device-local bookmark (it changes while the player runs)
+         */
+        fun refreshBookmark() {
+            viewModelScope.launchIO {
+                val hasBookmark = bookmarkService.get(itemId) != null
+                _state.update { it.copy(hasBookmark = hasBookmark) }
+            }
+        }
+
         fun removeFromPlaylist(
             index: Int,
             itemId: UUID,
@@ -282,9 +312,13 @@ class PlaylistViewModel
         }
     }
 
+/**
+ * @param hasBookmark whether a device-local bookmark exists for the playlist, null until known
+ */
 data class PlaylistDetailsState(
     val mediaType: MediaType = MediaType.UNKNOWN,
     val canEdit: Boolean = false,
+    val hasBookmark: Boolean? = null,
 )
 
 @Composable
@@ -317,6 +351,27 @@ fun PlaylistDetails(
 ) {
     val state by collectionViewModel.state.collectAsState()
     val playlistState by viewModel.state.collectAsState()
+    LifecycleResumeEffect(Unit) {
+        viewModel.refreshBookmark()
+        onPauseOrDispose { }
+    }
+    // Fork (smart playlists): recipe buttons and build progress (ui/recipes/RecipeEntryPoints.kt)
+    val recipePage = rememberRecipePlaylistPage(destination.itemId)
+    val isVideo = playlistState.mediaType == MediaType.VIDEO
+    // With a bookmark, Resume playlist is the first play button and has the initial focus
+    val resumeFirst = isVideo && playlistState.hasBookmark == true
+    val resumeFocusRequester = remember { FocusRequester() }
+    var resumeFocusDone by rememberSaveable { mutableStateOf(false) }
+    val listLoaded = state.items.successValue?.isNotEmpty() == true
+    LaunchedEffect(resumeFirst, listLoaded) {
+        if (resumeFirst && listLoaded && !resumeFocusDone && viewModel.position == 0) {
+            // After the list took its initial focus
+            delay(INITIAL_FOCUS_DELAY_MS)
+            if (resumeFocusRequester.tryRequestFocus()) {
+                resumeFocusDone = true
+            }
+        }
+    }
     val musicState by viewModel.musicState.collectAsState()
     val focusManager = LocalFocusManager.current
 
@@ -340,6 +395,8 @@ fun PlaylistDetails(
                         shuffle = shuffle,
                         filter = state.filter,
                         sortAndDirection = state.sortAndDirection,
+                        // The exact entry, also for an item that appears more than once (review note 19)
+                        startItemId = item.id.takeIf { it != destination.itemId },
                     ),
                 )
             }
@@ -446,7 +503,15 @@ fun PlaylistDetails(
     val actions =
         remember {
             GridClickActions(
-                onClickItem = { index, item -> collectionViewModel.navigateTo(item.destination(index)) },
+                onClickItem = { index, item ->
+                    // Video playlist: OK plays the whole playlist from this entry ("Play from here"); the entry's
+                    // own page stays reachable with Go To in its menu
+                    if (playlistState.mediaType == MediaType.VIDEO) {
+                        play(index, item, false)
+                    } else {
+                        collectionViewModel.navigateTo(item.destination(index))
+                    }
+                },
                 onLongClickItem = { index, item -> showContextMenu(index, item, true) },
                 onClickPlayAll = { shuffle ->
                     state.item.successValue?.let { playlist -> play(0, playlist, shuffle) }
@@ -454,6 +519,7 @@ fun PlaylistDetails(
                 onClickPlayRemoteButton = { index, item -> play(index, item, false) },
             )
         }
+    Box(modifier = modifier) {
     CollectionFolderViewContent(
         preferences = preferences,
         state = state,
@@ -463,12 +529,45 @@ fun PlaylistDetails(
         recursive = false,
         actions = actions,
         sortOptions = PlaylistSortOptions,
-        playEnabled = true,
+        // Play and Shuffle move behind Resume playlist when it comes first
+        playEnabled = !resumeFirst && recipePage.recipe == null,
         defaultViewOptions = playlistDefaultViewOptions,
         viewActions = collectionViewModel,
         provider = collectionViewModel,
         positionCallback = { _, position -> viewModel.position = position },
-        modifier = modifier,
+        modifier = Modifier.fillMaxSize(),
+        headerExtraButtons = {
+            if (isVideo) {
+                val playlist = state.item.successValue
+                PlaylistModeButtons(
+                    onClick = { mode ->
+                        collectionViewModel.navigateTo(Destination.PlaybackList(itemId = destination.itemId, mode = mode))
+                    },
+                    resumeModifier = Modifier.focusRequester(resumeFocusRequester),
+                    afterResume = {
+                        if (resumeFirst || recipePage.recipe != null) {
+                            val listIsNotEmpty = state.items.successValue?.isNotEmpty() == true
+                            ExpandablePlayButton(
+                                title = R.string.play,
+                                resume = Duration.ZERO,
+                                icon = Icons.Default.PlayArrow,
+                                onClick = { actions.onClickPlayAll?.invoke(false) },
+                                enabled = listIsNotEmpty,
+                            )
+                            ExpandableFaButton(
+                                title = if (recipePage.recipe == null) R.string.shuffle else R.string.recipe_shuffle_all,
+                                iconStringRes = R.string.fa_shuffle,
+                                onClick = { actions.onClickPlayAll?.invoke(true) },
+                                enabled = listIsNotEmpty,
+                            )
+                        }
+                    },
+                    onRebuild = recipePage.onRebuild,
+                    onRebuildAndPlay = recipePage.onRebuildAndPlay,
+                    extraButtons = { RecipePlaylistButtons(recipePage, destination.itemId, playlist?.name) },
+                )
+            }
+        },
         listItemContent = { (item, index, onClick, onLongClick, _, mod) ->
             PlaylistItem(
                 item = item,
@@ -500,6 +599,14 @@ fun PlaylistDetails(
             )
         },
     )
+    RecipeBuildOverlay(
+        viewModel = recipePage.viewModel,
+        onDone = {
+            collectionViewModel.state.value.let { collectionViewModel.onSortChange(it.sortAndDirection, false, it.filter) }
+            viewModel.refreshBookmark()
+        },
+    )
+    }
     showContextMenu?.let { contextMenu ->
         ContextMenuDialog(
             onDismissRequest = { showContextMenu = null },
@@ -593,7 +700,8 @@ fun CollectionFolderViewScope.PlaylistItem(
                                     ?.data
                                     ?.runTimeTicks
                                     ?.ticks
-                                    ?.roundMinutes
+                                    // Fork: clips under a minute (bumps) show their seconds, not "0s"
+                                    ?.let { if (it.inWholeSeconds < 60) it.roundSeconds else it.roundMinutes }
                             }
                         }
                     }
@@ -746,6 +854,11 @@ fun ConfirmMediaTypeDialog(
         }
     }
 }
+
+/**
+ * Wait before moving the initial focus to Resume playlist, so the list's own initial focus request runs first
+ */
+private const val INITIAL_FOCUS_DELAY_MS = 300L
 
 private val playlistDefaultViewOptions =
     ViewOptions(

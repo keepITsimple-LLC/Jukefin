@@ -1,3 +1,4 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 package com.github.damontecres.wholphin.ui.components
 
 import androidx.compose.foundation.layout.BoxScope
@@ -10,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import com.github.damontecres.wholphin.ui.theme.isDuneTheme
 import com.github.damontecres.wholphin.ui.util.LocalClock
 
 /**
@@ -17,6 +19,10 @@ import com.github.damontecres.wholphin.ui.util.LocalClock
  */
 @Composable
 fun BoxScope.TimeDisplay(modifier: Modifier = Modifier) {
+    if (isDuneTheme()) {
+        DuneTimeDisplay(modifier)
+        return
+    }
     val timeString by LocalClock.current.timeString
     Text(
         text = timeString,

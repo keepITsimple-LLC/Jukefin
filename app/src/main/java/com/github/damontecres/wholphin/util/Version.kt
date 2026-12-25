@@ -1,9 +1,10 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 package com.github.damontecres.wholphin.util
 
 import kotlinx.serialization.Serializable
 
 /**
- * Represents a version in the format of `<major>.<minor>.<patch>-<numCommits>-g<gitSha>` as output by `git describe`
+ * Release, numbered fork build, or git describe version. A tracked build number needs no Git hash.
  */
 @Serializable
 data class Version(
@@ -70,14 +71,14 @@ data class Version(
     private fun compareNumCommits(version: Version): Int = (this.numCommits ?: 0) - (version.numCommits ?: 0)
 
     override fun toString(): String =
-        if (numCommits != null && numCommits > 0 && hash != null) {
-            "v$major.$minor.$patch-$numCommits-g$hash"
+        if (numCommits != null && numCommits > 0) {
+            "v$major.$minor.$patch-$numCommits" + (hash?.let { "-g$it" } ?: "")
         } else {
             "v$major.$minor.$patch"
         }
 
     companion object {
-        private val VERSION_REGEX = Regex("v?(\\d+)\\.(\\d+)\\.(\\d+)(-(\\d+)-g([a-zA-Z0-9]+))?")
+        private val VERSION_REGEX = Regex("v?(\\d+)\\.(\\d+)\\.(\\d+)(-(\\d+)(?:-g([a-zA-Z0-9]+))?)?")
 
         /**
          * Parse a version string throwing if it is invalid

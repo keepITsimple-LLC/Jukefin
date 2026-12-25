@@ -1,3 +1,4 @@
+// Jukefin, 2026-12-21. GPL-2.0. See CHANGES.md.
 @file:kotlin.OptIn(ExperimentalMaterial3Api::class)
 
 package com.github.damontecres.wholphin.ui.playback.overlay
@@ -31,7 +32,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -250,14 +250,14 @@ fun SeekBar(
     modifier: Modifier = Modifier,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
-    var bufferedProgress by remember(player) { mutableFloatStateOf(player.bufferedPosition.toFloat() / player.duration) }
+    var buffer by remember(player) { mutableLongStateOf(player.bufferedPosition) }
     var position by remember(player) { mutableLongStateOf(player.currentPosition) }
-    var progress by remember(player) { mutableFloatStateOf(player.currentPosition.toFloat() / player.duration) }
+    var duration by remember(player) { mutableLongStateOf(player.duration) }
     LaunchedEffect(player) {
         while (isActive) {
-            bufferedProgress = player.bufferedPosition.toFloat() / player.duration
+            buffer = player.bufferedPosition
             position = player.currentPosition
-            progress = player.currentPosition.toFloat() / player.duration
+            duration = player.duration
             delay(250L)
         }
     }
@@ -265,24 +265,21 @@ fun SeekBar(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        IntervalSeekBarImpl(
-            progress = progress,
-            bufferedProgress = bufferedProgress,
-            onSeek = {
-                onSeekProgress(it)
-            },
+        PlaybackTimeline(
+            positionMs = position,
+            bufferedProgress = timelineRatio(buffer, duration),
+            onSeek = onSeekProgress,
             controllerViewState = controllerViewState,
-//            intervals = intervals,
             modifier = Modifier.fillMaxWidth(),
             interactionSource = interactionSource,
             enabled = isEnabled,
-            durationMs = player.duration,
+            durationMs = duration.coerceAtLeast(0L),
             seekBack = seekBack,
             seekForward = seekForward,
         )
         SeekTimecodes(
             positionMs = position,
-            durationMs = player.duration,
+            durationMs = duration.coerceAtLeast(0L),
             modifier = Modifier.fillMaxWidth(),
         )
     }

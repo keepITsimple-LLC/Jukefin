@@ -1,0 +1,22 @@
+Jukefin Privacy Policy
+Effective December 21, 2026 · keepITsimple LLC
+
+Jukefin connects your Android TV or Google TV device to the Jellyfin server you choose. keepITsimple LLC does not operate a sign-in service for the app, receive your library or watch history, or use advertising or analytics SDKs to track you.
+
+Your server
+Jukefin sends sign-in details or an authorization token, a device identifier, device and app details, searches, playback requests, progress, playlist changes and preferences to your server as needed. The server can see your IP address. Its operator controls access, logs, backups and retention. Smart playlist rules are saved with your Jellyfin account. Use a server you trust and HTTPS. Plain HTTP connections are not encrypted.
+
+Your TV
+The app stores connection details, session tokens, settings, bookmarks and cached media information on the device. Recommendations may appear on the TV home screen. Anyone with access to the TV may see them. Sign out to end a session. Clearing app storage removes local app data but does not delete server records. Use your server controls or ask its administrator to delete server data or revoke device access.
+
+Optional features
+Voice search uses the microphone through the device speech service. That provider may process audio remotely. External players can receive media URLs and playback credentials. Seerr requests and searches go to your configured server; artwork may load from TMDB. Providers of remote images, streams or other linked content can see connection and request details. Their own policies apply.
+
+If you choose to send logs or a media report, they go to your Jellyfin server, not to keepITsimple. They can include device details, media names, paths, URLs and other sensitive diagnostics. Only send them to an operator you trust.
+
+Updates and contact
+Google Play manages Play installations. Sideloaded releases can check GitHub for updates and download APKs. Automatic checks are off by default. GitHub receives network and request information such as IP address, release and file requested, not your Jellyfin credentials.
+
+If you email us, we use the information you send to handle your request. We keep it only as needed for that purpose or as required by law. Do not send passwords or access tokens. For privacy requests or deletion of correspondence, contact dev@keepitsimple.llc.
+
+https://keepitsimple.llc/apps/jukefin/privacy/

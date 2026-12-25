@@ -1,3 +1,4 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 package com.github.damontecres.wholphin.ui.cards
 
 import androidx.compose.animation.core.animateDpAsState
@@ -25,7 +26,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
-import androidx.tv.material3.Card
 import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
@@ -70,6 +70,7 @@ fun SeasonCard(
         interactionSource = interactionSource,
         showImageOverlay = showImageOverlay,
         aspectRatio = aspectRatio,
+        resolutionBadge = if (showImageOverlay) duneResolutionBadge(item) else null,
     )
 }
 
@@ -136,6 +137,7 @@ fun SeasonCard(
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     showImageOverlay: Boolean = false,
     aspectRatio: Float = AspectRatios.TALL,
+    resolutionBadge: String? = null,
 ) {
     val focused by interactionSource.collectIsFocusedAsState()
     // Do not use `by` here, this way we are Defer reads and recompositions to only when modifier calculates
@@ -154,7 +156,7 @@ fun SeasonCard(
         verticalArrangement = Arrangement.spacedBy(4.dp), // Fixed base spacing
         modifier = modifier.size(width, height),
     ) {
-        Card(
+        ThemedCard(
             modifier =
                 Modifier
                     .size(imageWidth, imageHeight)
@@ -182,6 +184,7 @@ fun SeasonCard(
                     watchedPercent = playedPercentage,
                     numberOfVersions = numberOfVersions,
                     useFallbackText = false,
+                    resolutionBadge = resolutionBadge,
                     modifier =
                         Modifier
                             .fillMaxSize(),

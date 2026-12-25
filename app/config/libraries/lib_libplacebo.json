@@ -1,7 +1,7 @@
 {
   "uniqueId": "com.github.haasn.libplacebo",
   "developers": [],
-  "artifactVersion": "master",
+  "artifactVersion": "7.360.1",
   "description": "libplacebo is, in a nutshell, the core rendering algorithms and ideas of mpv rewritten as an independent library",
   "name": "libplacebo",
   "licenses": [

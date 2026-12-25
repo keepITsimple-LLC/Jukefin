@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Jukefin fork: added or modified 2026-12-20. See CHANGES.md. -->
 <resources>
     <string name="about">O aplikaciji</string>
     <string name="active_recordings">Aktivna snimanja</string>
@@ -164,7 +165,7 @@
     <string name="video_scale">Skaliranje videa</string>
     <string name="video">Video</string>
     <string name="videos">Videozapisi</string>
-    <string name="watch_live">Gledaj uživo</string>g
+    <string name="watch_live">Gledaj uživo</string>
     <plurals name="years_old">
         <item quantity="one">%1$d godina</item>
         <item quantity="few">%1$d godine</item>
@@ -593,8 +594,8 @@
     <string name="content_scale_fill">Ispuni</string>
     <string name="content_scale_fill_width">Ispuni širinu</string>
     <string name="content_scale_fill_height">Ispuni visinu</string>
-    <string name="display_preset_default">Wholphin zadani</string>
-    <string name="display_preset_compact">Wholphin zbijeni</string>
+    <string name="display_preset_default">Jukefin zadani</string>
+    <string name="display_preset_compact">Jukefin zbijeni</string>
     <string name="display_preset_series_thumb">Slike sličica serije</string>
     <string name="display_preset_episode_thumbnails">Slike sličica epizoda</string>
     <string name="volume_lowest">Najniža</string>
@@ -653,7 +654,7 @@
     <string name="select_all">Odaberi sve</string>
     <string name="separate_types">Odvojene vrste</string>
     <string name="prefer_logos">Preferiraj prikaz logotipa za naslove</string>
-    <string name="updated_toast">Wholphin ažuriran na %s</string>
+    <string name="updated_toast">Jukefin ažuriran na %s</string>
     <string name="remove_continue_watching">Ukloni iz \"Nastavi gledanje\"</string>
     <string name="remove_next_up">Ukloni seriju iz \"Slijedi\"</string>
     <string name="view_removed_next_up">Prikaži serije uklonjene iz \"Slijedi\"</string>

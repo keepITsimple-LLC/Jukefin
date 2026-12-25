@@ -1,3 +1,4 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 package com.github.damontecres.wholphin.ui.components
 
 import android.view.KeyEvent
@@ -148,6 +149,7 @@ fun sliderActiveColor(focused: Boolean): Color {
         AppThemeColors.ORANGE,
         AppThemeColors.RED,
         AppThemeColors.BROWN,
+        AppThemeColors.DUNE,
         -> {
             MaterialTheme.colorScheme.border
         }
@@ -179,6 +181,7 @@ fun sliderInactiveColor(focused: Boolean): Color {
     return when (theme) {
         AppThemeColors.UNRECOGNIZED,
         AppThemeColors.PURPLE,
+        AppThemeColors.DUNE,
         -> {
             MaterialTheme.colorScheme.border
                 .copy(alpha = .25f)

@@ -1,3 +1,4 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 package com.github.damontecres.wholphin.ui.playback
 
 import android.content.Context
@@ -55,7 +56,12 @@ import com.github.damontecres.wholphin.services.PlaylistCreator
 import com.github.damontecres.wholphin.services.RefreshRateService
 import com.github.damontecres.wholphin.services.ScreensaverService
 import com.github.damontecres.wholphin.services.StreamChoiceService
+import com.github.damontecres.wholphin.services.ServerPlaylistSource
 import com.github.damontecres.wholphin.services.UserPreferencesService
+import com.github.damontecres.wholphin.services.hydratePlaylistItem
+import com.github.damontecres.wholphin.services.needsDetails
+import com.github.damontecres.wholphin.services.replaceEntry
+import com.github.damontecres.wholphin.ui.data.SortAndDirection
 import com.github.damontecres.wholphin.ui.formatBitrate
 import com.github.damontecres.wholphin.ui.gt
 import com.github.damontecres.wholphin.ui.isNotNullOrBlank
@@ -63,6 +69,7 @@ import com.github.damontecres.wholphin.ui.launchDefault
 import com.github.damontecres.wholphin.ui.launchIO
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.onMain
+import com.github.damontecres.wholphin.ui.playback.extras.PlayerExtrasHub
 import com.github.damontecres.wholphin.ui.preferences.subtitle.SubtitleSettings.applyToMpv
 import com.github.damontecres.wholphin.ui.seekBack
 import com.github.damontecres.wholphin.ui.seekForward
@@ -106,7 +113,6 @@ import org.jellyfin.sdk.api.client.extensions.sessionApi
 import org.jellyfin.sdk.api.client.extensions.trickplayApi
 import org.jellyfin.sdk.api.client.extensions.userLibraryApi
 import org.jellyfin.sdk.api.client.extensions.videosApi
-import org.jellyfin.sdk.api.sockets.subscribe
 import org.jellyfin.sdk.model.DeviceInfo
 import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.ImageType
@@ -116,7 +122,6 @@ import org.jellyfin.sdk.model.api.MediaType
 import org.jellyfin.sdk.model.api.PlayMethod
 import org.jellyfin.sdk.model.api.PlaybackInfoDto
 import org.jellyfin.sdk.model.api.PlaystateCommand
-import org.jellyfin.sdk.model.api.PlaystateMessage
 import org.jellyfin.sdk.model.api.PlaystateRequest
 import org.jellyfin.sdk.model.api.TrickplayInfo
 import org.jellyfin.sdk.model.api.VideoRange
@@ -188,6 +193,9 @@ class PlaybackViewModel
         internal lateinit var preferences: UserPreferences
         internal lateinit var itemId: UUID
         internal lateinit var currentItem: PlaylistItem
+
+        /** Set when the queue was built from a server playlist, for the device-local playlist bookmark */
+        internal var serverPlaylistSource: ServerPlaylistSource? = null
         internal var forceTranscoding: Boolean = false
         private var activityListener: TrackActivityPlaybackListener? = null
         private var trackChangeListener: TracksChangedListener? = null
@@ -197,6 +205,12 @@ class PlaybackViewModel
         private val isPlaylist = destination is Destination.PlaybackList
 
         val subtitleSearchState = MutableStateFlow(SubtitleSearchState())
+
+        /** Fork: stop after this item, sleep timer, video decoder reset */
+        private val playerExtras = PlayerExtrasHub.open(viewModelScope) { navigationManager.goBack() }.also {
+            it.activePlaylist = (destination as? Destination.PlaybackList)?.itemId
+            addCloseable(it)
+        }
 
         val currentUserDto = serverRepository.currentUserDtoFlow
 
@@ -309,7 +323,7 @@ class PlaybackViewModel
                 preferences.appPreferences.playbackPreferences.controllerTimeoutMs
             this.forceTranscoding =
                 (destination as? Destination.Playback)?.forceTranscoding ?: false
-            val positionMs: Long
+            var positionMs: Long
             val forceTranscoding: Boolean
 
             val itemId =
@@ -321,7 +335,7 @@ class PlaybackViewModel
                     }
 
                     is Destination.PlaybackList -> {
-                        positionMs = 0
+                        positionMs = d.startPositionMs
                         forceTranscoding = false
                         d.itemId
                     }
@@ -345,6 +359,8 @@ class PlaybackViewModel
                                 shuffled = destination.shuffle,
                                 recursive = destination.recursive,
                                 filter = destination.filter,
+                                mode = destination.mode,
+                                startItemId = destination.startItemId,
                             )
                         } else {
                             val shuffled =
@@ -358,6 +374,8 @@ class PlaybackViewModel
                                 item = queriedItem,
                                 recursive = true,
                                 shuffled = shuffled,
+                                // A server playlist plays in its own order, not sorted by name
+                                sortAndDirection = if (queriedItem.type == BaseItemKind.PLAYLIST) null else SortAndDirection.DEFAULT,
                             )
                         }
                     when (val r = playlistResult) {
@@ -375,6 +393,8 @@ class PlaybackViewModel
                             _state.update {
                                 it.copy(playlist = r.playlist)
                             }
+                            if (positionMs == 0L) positionMs = r.startPositionMs
+                            serverPlaylistSource = r.source
                             r.playlist.items.first()
                         }
                     }
@@ -417,7 +437,8 @@ class PlaybackViewModel
                 playNextUp()
             }
 
-            if (!isPlaylist) {
+            // A non-playable item already produced its whole queue above
+            if (!isPlaylist && queriedItem.type.playable) {
                 val result = playlistCreator.createFrom(queriedItem)
                 if (result is PlaylistCreationResult.Success && result.playlist.items.isNotEmpty()) {
                     _state.update {
@@ -449,10 +470,16 @@ class PlaybackViewModel
             forceTranscoding: Boolean = this.forceTranscoding,
         ): Boolean =
             withContext(WholphinDispatchers.IO) {
+                val fullItem = fetchQueueItemDetails(playlistItem)
+                serverPlaylistSource?.let { source ->
+                    (fullItem as? PlaylistItem.Media)?.serverEntryIndex?.let { slot ->
+                        viewModelScope.launchIO { playlistCreator.playlistBookmarks.onItemStarted(source, fullItem.id, exactIndex = slot) }
+                    }
+                }
                 val item =
-                    when (playlistItem) {
-                        is PlaylistItem.Intro -> playlistItem.item
-                        is PlaylistItem.Media -> playlistItem.item
+                    when (fullItem) {
+                        is PlaylistItem.Intro -> fullItem.item
+                        is PlaylistItem.Media -> fullItem.item
                     }
 
                 Timber.i("Playing ${item.id}")
@@ -474,7 +501,7 @@ class PlaybackViewModel
                     )
                     return@withContext false
                 }
-                this@PlaybackViewModel.currentItem = playlistItem
+                this@PlaybackViewModel.currentItem = fullItem
                 this@PlaybackViewModel.itemId = item.id
 
                 val isLiveTv = item.type == BaseItemKind.TV_CHANNEL
@@ -623,6 +650,24 @@ class PlaybackViewModel
                 listenForSegments(item.id)
                 return@withContext true
             }
+
+        /**
+         * Queue items built from a server playlist are slim. Fetch the details of [playlistItem] and of the
+         * following item, and store them in the queue.
+         */
+        private suspend fun fetchQueueItemDetails(playlistItem: PlaylistItem): PlaylistItem {
+            val fullItem = api.hydratePlaylistItem(playlistItem)
+            _state.update { it.copy(playlist = it.playlist.replaceEntry(playlistItem, fullItem)) }
+            val state = state.value
+            val index = state.playlist.items.indexOfFirst { it === fullItem }
+            state.playlist.items.getOrNull(index + 1)?.takeIf { index >= 0 && it.needsDetails }?.let { next ->
+                viewModelScope.launchIO {
+                    val fullNext = api.hydratePlaylistItem(next)
+                    _state.update { it.copy(playlist = it.playlist.replaceEntry(next, fullNext)) }
+                }
+            }
+            return fullItem
+        }
 
         /**
          * Change which streams (ie audio or subtitle) are active
@@ -845,6 +890,8 @@ class PlaybackViewModel
                                 currentPlayback = playback,
                             )
                         }
+                        playerExtras.decoderReset.beforeSetMediaItem(player, source, !preferences.appPreferences.playbackPreferences.keepVideoDecoderOnResolutionChange)
+                        playerExtras.audioRecovery.attach(player, !preferences.appPreferences.playbackPreferences.keepAudioOutputOnClockFault)
                         player.setMediaItem(
                             mediaItem,
                             positionMs,
@@ -1111,6 +1158,7 @@ class PlaybackViewModel
         override fun onPlaybackStateChanged(playbackState: Int) {
             if (playbackState == Player.STATE_ENDED) {
                 Timber.v("Playback state is STATE_ENDED")
+                if (playerExtras.onItemEnded()) return
                 viewModelScope.launchDefault {
                     when (val nextItem = state.value.nextItem()) {
                         is PlaylistItem.Intro -> {
@@ -1206,6 +1254,7 @@ class PlaybackViewModel
                                 if (currentSegment.type == MediaSegmentType.OUTRO &&
                                     prefs.showNextUpWhen == ShowNextUpWhen.DURING_CREDITS &&
                                     state.hasNext &&
+                                    !playerExtras.stopAfterArmed &&
                                     outroShownSegments.add(currentSegment.id)
                                 ) {
                                     val nextItem = state.nextItem()
@@ -1379,12 +1428,11 @@ class PlaybackViewModel
             _state.update { it.copy(nextUp = null) }
         }
 
-        fun playItemInPlaylist(item: BaseItem) {
+        fun playItemInPlaylist(index: Int, item: BaseItem) {
             viewModelScope.launchDefault {
                 playlistMutex.withLock {
                     val state = state.value
-                    val index = state.playlist.items.indexOfFirst { it.id == item.id }
-                    if (index in state.playlist.items.indices) {
+                    if (state.playlist.items.getOrNull(index)?.id == item.id) {
                         val toPlay = state.playlist.items[index]
                         _state.update { it.copy(playlistIndex = index) }
                         playlistJob?.cancel()
@@ -1469,8 +1517,9 @@ class PlaybackViewModel
                 subscribeJob =
                     viewModelScope.launch {
                         coroutineScope {
-                            api.webSocket
-                                .subscribe<PlaystateMessage>()
+                            // Server remote control: one app-wide socket subscription (services/remote)
+                            PlaybackRemoteTarget
+                                .playstateMessages(this@PlaybackViewModel)
                                 .onEach { message ->
                                     message.data?.let { request ->
                                         Timber.v("Received playstate request: %s", request)
@@ -1540,6 +1589,9 @@ class PlaybackViewModel
                     }
                 }
             }
+
+        /** Server remote control (PlaybackRemoteTarget): change the queue or queue position */
+        internal fun updateQueueForRemote(block: (PlaybackState) -> PlaybackState) = _state.update(block)
 
         /**
          * Atomically update [currentMediaInfo]

@@ -1,0 +1,11 @@
+{
+  "uniqueId": "org.gmplib",
+  "developers": [],
+  "artifactVersion": "6.3.0",
+  "description": "Multiple precision arithmetic used by the TLS stack. This build uses the GPLv2 option.",
+  "name": "GMP",
+  "licenses": [
+    "gpl-2.0"
+  ],
+  "website": "https://gmplib.org/"
+}

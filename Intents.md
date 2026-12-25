@@ -1,168 +1,33 @@
-# Intents
+# Control Jukefin
 
-> [!IMPORTANT]
-> This feature is experimental and the exact behaviors and/or parameters may change at any time
+Choose the right device and check that the TV is signed into the intended Jellyfin account. These examples target a sideloaded release. Replace `TV`, `PLAYLIST_ID` and `ITEM_ID` with your own values. For the debug build, add `.debug` to the package **before** the slash. The activity class still uses the upstream Kotlin namespace.
 
-Wholphin accepts [intents](https://developer.android.com/guide/components/intents-filters) to load or play specified media.
+## Play a playlist in order
 
-Parameters can be specified as "extras" (eg `--es query value`) or as query parameters to the data URI (eg `-d wholphin://search?query=value`).
-
-UUID parameters can be specified with or without hyphens.
-
-If using data URI query parameters on the command line, you need to escape ampersands: `itemId=...\&userId=...`
-
-## Server/user switching
-
-You can choose a server and user to switch to with the `serverId` and `userId` UUID parameters. If the profile is not protected, the app will switch to it.
-
-If not specified, the app will use the current user if auto sign in is enabled.
-
-## Search
-
-Action: `android.intent.action.SEARCH`
-
-Shorthand action: `search`
-
-Parameters:
-- `query` - Optional, prepopulate the search field
-
-
-### Examples
-
-Full format
-```bash
-adb shell am start \
-  -a android.intent.action.SEARCH \
-  -n 'com.github.damontecres.wholphin/.MainActivity' \
-  --es query "Avengers"
+```sh
+adb -s TV shell am start -n llc.keepitsimple.jukefin/com.github.damontecres.wholphin.MainActivity -a llc.keepitsimple.jukefin.PLAYBACK --es itemId PLAYLIST_ID --ei startIndex 2
 ```
 
-URI based
-```bash
-adb shell am start -d 'wholphin://search?query=Avengers'
+`startIndex` starts at zero. The example plays the third entry, even if it also appears earlier. To resume from the bookmark on that TV, replace `--ei startIndex 2` with `--es mode resume`. Other modes include `unwatched` and `shuffle_unwatched`. Use the default order if you want filler clips to stay between episodes.
+
+## Open an item or search
+
+```sh
+adb -s TV shell am start -a android.intent.action.VIEW -d 'jukefin://view?itemId=ITEM_ID' -p llc.keepitsimple.jukefin
+adb -s TV shell am start -a android.intent.action.VIEW -d 'jukefin://search?query=film' -p llc.keepitsimple.jukefin
 ```
 
-Multi-word query:
-```bash
-# Whole shell command is wrapped in double quotes
-adb shell "am start \
-  -a android.intent.action.SEARCH \
-  -n 'com.github.damontecres.wholphin/.MainActivity' \
-  --es query 'Avengers Endgame'"
+## Stop at the end of this item or set a timer
 
-adb shell am start -d 'wholphin://search?query=Avengers+Endgame'
-adb shell am start -d 'wholphin://search?query=Avengers%20Endgame'
+```sh
+adb -s TV shell am start -n llc.keepitsimple.jukefin/com.github.damontecres.wholphin.MainActivity -a llc.keepitsimple.jukefin.PLAYER_EXTRAS --es stopAfter true
+adb -s TV shell am start -n llc.keepitsimple.jukefin/com.github.damontecres.wholphin.MainActivity -a llc.keepitsimple.jukefin.PLAYER_EXTRAS --ei sleepMinutes 45
 ```
 
-## View
+Use `false` to disarm stop-after or `0` minutes to cancel the timer. The timer continues across items. These controls apply to the built-in player.
 
-This opens the app to the specified item such as an episode or movie
+## From another Jellyfin client
 
-Action: `android.intent.action.VIEW`
+Select the **Jukefin** session on the right TV. The available controls depend on the sending client. Play, pause, stop, seek, next and previous are useful starting points. The TV also handles audio and subtitle track changes and navigation commands.
 
-Shorthand action: `view`
-
-Parameters:
-- `itemId` - Optional, the UUID of the media item, if not set, goes to home screen
-
-
-### Examples
-
-Full format
-```bash
-adb shell am start \
-  -a android.intent.action.VIEW \
-  -n 'com.github.damontecres.wholphin/.MainActivity' \
-  --es itemId "5cf8f8e7-2a5f-4aa9-8c12-ddf63d42ee6d"
-```
-
-URI based
-```bash
-adb shell am start -d 'wholphin://view?itemId=5cf8f8e7-2a5f-4aa9-8c12-ddf63d42ee6d'
-```
-
-## Playback
-
-Action: `com.github.damontecres.wholphin.PLAYBACK`
-
-Shorthand action: `play`
-
-Parameters:
-- `itemId` - Required, the UUID of the media item
-- `position` - Optional, the start position for playback in milliseconds
-- `shuffle` - Optional, whether to shuffle the resulting items
-
-### Examples
-
-Full format
-```bash
-adb shell am start \
-  -a com.github.damontecres.wholphin.PLAYBACK \
-  -n 'com.github.damontecres.wholphin/.MainActivity' \
-  --es itemId "5cf8f8e7-2a5f-4aa9-8c12-ddf63d42ee6d"
-```
-
-URI based
-```bash
-adb shell am start -d 'wholphin://play?itemId=5cf8f8e7-2a5f-4aa9-8c12-ddf63d42ee6d'
-```
-
-Start at 4m30s:
-```bash
-adb shell am start \
-  -a com.github.damontecres.wholphin.PLAYBACK \
-  -n 'com.github.damontecres.wholphin/.MainActivity' \
-  --es itemId "5cf8f8e7-2a5f-4aa9-8c12-ddf63d42ee6d" \
-  --el position 270000
-
-adb shell am start -d 'wholphin://play?itemId=5cf8f8e7-2a5f-4aa9-8c12-ddf63d42ee6d\&position=270000'
-```
-
-Shuffle a series (`itemId` is the Series ID):
-```bash
-adb shell am start \
-  -a com.github.damontecres.wholphin.PLAYBACK \
-  -n 'com.github.damontecres.wholphin/.MainActivity' \
-  --es itemId "5cf8f8e7-2a5f-4aa9-8c12-ddf63d42ee6d" \
-  --ez shuffle true
-
-adb shell am start -d 'wholphin://play?itemId=5cf8f8e7-2a5f-4aa9-8c12-ddf63d42ee6d\&shuffle=true'
-```
-
-## More examples
-
-### Switch user
-
-Full format
-```bash
-# Switch user, go to item
-adb shell am start \
-  -a android.intent.action.VIEW \
-  -n 'com.github.damontecres.wholphin/.MainActivity' \
-  --es itemId "5cf8f8e7-2a5f-4aa9-8c12-ddf63d42ee6d" \
-  --es serverId "341880f9-ca88-4038-8718-f6b2407950b1" \
-  --es userId "5c8575e0-468d-44fb-8c70-00aa79160587"
-
-# Switch user, go to home screen
-adb shell am start \
-  -a android.intent.action.VIEW \
-  -n 'com.github.damontecres.wholphin/.MainActivity' \
-  --es serverId "341880f9-ca88-4038-8718-f6b2407950b1" \
-  --es userId "5c8575e0-468d-44fb-8c70-00aa79160587"
-```
-
-URI based
-```bash
-adb shell am start -d 'wholphin://view?itemId=66c80aaac9c17d3761782d2205520229\&serverId=341880f9-ca88-4038-8718-f6b2407950b1\&userId=5c8575e0-468d-44fb-8c70-00aa79160587'
-```
-
-### Debug build
-
-Debug builds have a different package, so you must specify the component by its full name:
-
-```bash
-adb shell am start \
-  -a android.intent.action.VIEW \
-  -n 'com.github.damontecres.wholphin.debug/com.github.damontecres.wholphin.MainActivity' \
-  --es itemId "5cf8f8e7-2a5f-4aa9-8c12-ddf63d42ee6d"
-```
+For integrations, use the server's authenticated sessions API. During server-order playlist playback, `PlaylistItemId` reports the playlist ID followed by a colon and the zero-based position. Check `NowPlayingItem` first. The server can retain `NowPlayingQueue` after playback ends or leave it empty until an item changes. Don't infer a playlist from a single episode shared by several lists. Keep user tokens out of URLs, screenshots and command history.

@@ -1,3 +1,4 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 package com.github.damontecres.wholphin.util
 
 import android.util.Log
@@ -20,7 +21,7 @@ class DebugLogTree private constructor() : Timber.Tree() {
         message: String,
         t: Throwable?,
     ) {
-        Log.println(priority, tag ?: "Wholphin", message)
+        Log.println(priority, tag ?: "Jukefin", message)
     }
 
     var enabled: Boolean

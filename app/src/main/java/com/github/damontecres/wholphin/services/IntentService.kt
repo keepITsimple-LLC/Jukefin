@@ -1,3 +1,4 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 package com.github.damontecres.wholphin.services
 
 import android.app.SearchManager
@@ -29,7 +30,9 @@ class IntentService
             Timber.v("Parsing intent %s", intent)
             Timber.v("Intent extras: %s", intent.extras)
             Timber.v("Intent data: %s", intent.data)
-            val action = intent.action ?: intent.data?.host
+            // A jukefin:// deep link names its action in the host, also when sent as ACTION_VIEW (issue 2289)
+            val action = intent.data?.takeIf { it.scheme == DEEP_LINK_SCHEME }?.host ?: intent.action ?: intent.data?.host
+            PlayerExtrasIntents.handle(intent)?.let { return it }
             if (
                 intent.getStringParam(INTENT_ITEM_TYPE) == null &&
                 (action == Intent.ACTION_MAIN || action.isNullOrBlank())
@@ -89,7 +92,21 @@ class IntentService
                             return IntentResult.Error("Cannot start playback with no itemId")
                         }
                         val position = intent.getLongParam("position")?.coerceAtLeast(0)
-                        val shuffle = intent.getBooleanExtra("shuffle", false)
+                        val shuffle = intent.getBooleanParam("shuffle") ?: false
+
+                        if (item.type == BaseItemKind.PLAYLIST) {
+                            val mode = intent.getStringParam(PlaylistIntentParams.MODE)
+                            val playlistDestination =
+                                PlaylistIntentParams.toDestination(
+                                    playlistId = itemId,
+                                    positionMs = position,
+                                    shuffle = shuffle,
+                                    mode = mode,
+                                    startIndex = intent.getIntParam(PlaylistIntentParams.START_INDEX),
+                                    startItemId = intent.getStringParam(PlaylistIntentParams.START_ITEM_ID),
+                                ) ?: return IntentResult.Error("Invalid mode: $mode")
+                            return IntentResult.Target(listOf(itemDestination, playlistDestination), true)
+                        }
 
                         val playbackDestination =
                             Destination.Playback(
@@ -159,6 +176,20 @@ class IntentService
         private fun Intent.getLongParam(key: String) =
             getLongExtra(key, -1).takeIf { it >= 0 } ?: data?.getQueryParameter(key)?.toLongOrNull()
 
+        /** Accepts a boolean extra, a string extra, or a URI query parameter */
+        private fun Intent.getBooleanParam(key: String): Boolean? =
+            if (hasExtra(key)) {
+                getStringExtra(key)?.let(PlaylistIntentParams::parseBoolean) ?: getBooleanExtra(key, false)
+            } else {
+                PlaylistIntentParams.parseBoolean(data?.getQueryParameter(key))
+            }
+
+        /** Accepts an int, long or string extra, or a URI query parameter */
+        private fun Intent.getIntParam(key: String): Int? =
+            getIntExtra(key, -1).takeIf { it >= 0 }
+                ?: getLongExtra(key, -1).takeIf { it >= 0 }?.toInt()
+                ?: getStringParam(key)?.trim()?.toIntOrNull()
+
         private fun getDestinationFromChannel(intent: Intent): Destination? =
             intent.let {
                 val itemId =
@@ -200,7 +231,8 @@ class IntentService
             const val INTENT_SERVER_ID = "serverId"
             const val INTENT_USER_ID = "userId"
 
-            const val ACTION_PLAYBACK = "com.github.damontecres.wholphin.PLAYBACK"
+            const val ACTION_PLAYBACK = "llc.keepitsimple.jukefin.PLAYBACK"
+            const val DEEP_LINK_SCHEME = "jukefin"
         }
     }
 

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Jukefin fork: added or modified 2026-12-20. See CHANGES.md. -->
+<resources>
+    <!-- Content description of the user avatar button in the DUNE top navigation row; it opens
+         the user list to switch users -->
+    <string name="dune_nav_switch_user">Switch user</string>
+
+    <!-- Label of the dice button in the DUNE top navigation row; it opens a random movie -->
+    <string name="dune_nav_random">Random</string>
+    <!-- Shown when the Random button finds no movie in the user's libraries -->
+    <string name="dune_nav_random_none">No movies found</string>
+    <!-- Shown when the Random button could not ask the server -->
+    <string name="dune_nav_random_failed">Could not pick a random movie</string>
+
+    <!-- Home screen button (DUNE look) that resumes the playlist played most recently on this
+         device. %1$s is the playlist name. -->
+    <string name="dune_resume_playlist">Resume %1$s</string>
+</resources>

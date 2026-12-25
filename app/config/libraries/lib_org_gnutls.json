@@ -1,0 +1,11 @@
+{
+  "uniqueId": "org.gnutls",
+  "developers": [],
+  "artifactVersion": "3.8.14",
+  "description": "TLS and certificate handling for HTTPS playback in MPV. Only the main library is linked.",
+  "name": "GnuTLS",
+  "licenses": [
+    "lgpl-2.1"
+  ],
+  "website": "https://www.gnutls.org/"
+}

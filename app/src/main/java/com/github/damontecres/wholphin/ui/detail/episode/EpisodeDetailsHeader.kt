@@ -1,3 +1,4 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 package com.github.damontecres.wholphin.ui.detail.episode
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -28,7 +29,9 @@ import com.github.damontecres.wholphin.ui.components.OverviewText
 import com.github.damontecres.wholphin.ui.components.QuickDetails
 import com.github.damontecres.wholphin.ui.components.SeriesName
 import com.github.damontecres.wholphin.ui.components.VideoStreamDetails
+import com.github.damontecres.wholphin.ui.detail.dune.DuneDetailHeader
 import com.github.damontecres.wholphin.ui.isNotNullOrBlank
+import com.github.damontecres.wholphin.ui.theme.isDuneTheme
 import org.jellyfin.sdk.model.api.PersonKind
 
 @Composable
@@ -40,6 +43,10 @@ fun EpisodeDetailsHeader(
     overviewOnClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (isDuneTheme()) {
+        DuneDetailHeader(ep, chosenStreams, preferences.appPreferences.interfacePreferences.showLogos, overviewOnClick, bringIntoViewRequester, modifier)
+        return
+    }
     val dto = ep.data
     val context = LocalContext.current
     val scope = rememberCoroutineScope()

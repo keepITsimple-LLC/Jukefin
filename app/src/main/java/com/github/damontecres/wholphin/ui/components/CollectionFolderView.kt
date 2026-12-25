@@ -1,3 +1,4 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 package com.github.damontecres.wholphin.ui.components
 
 import android.content.Context
@@ -5,6 +6,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -75,6 +77,7 @@ import com.github.damontecres.wholphin.util.ExceptionHandler
 import com.github.damontecres.wholphin.util.GetAlbumArtistsHandler
 import com.github.damontecres.wholphin.util.GetArtistsHandler
 import com.github.damontecres.wholphin.util.GetItemsRequestHandler
+import com.github.damontecres.wholphin.util.GetPlaylistItemsRequestHandler
 import com.github.damontecres.wholphin.util.GetPersonsHandler
 import com.github.damontecres.wholphin.util.LoadingState
 import com.github.damontecres.wholphin.util.WholphinDispatchers
@@ -104,6 +107,7 @@ import org.jellyfin.sdk.model.api.SortOrder
 import org.jellyfin.sdk.model.api.request.GetAlbumArtistsRequest
 import org.jellyfin.sdk.model.api.request.GetArtistsRequest
 import org.jellyfin.sdk.model.api.request.GetItemsRequest
+import org.jellyfin.sdk.model.api.request.GetPlaylistItemsRequest
 import org.jellyfin.sdk.model.api.request.GetPersonsRequest
 import org.jellyfin.sdk.model.serializer.toUUID
 import org.jellyfin.sdk.model.serializer.toUUIDOrNull
@@ -426,7 +430,26 @@ class CollectionFolderViewModel
                             recursive = recursive,
                             filter = filter,
                         )
-                    val newPager =
+                    val parent = state.value.item.successValue
+                    // The normal playlist view and player must use the same occurrence-preserving order.
+                    if (parent != null && parent.type == BaseItemKind.PLAYLIST &&
+                        sortAndDirection == com.github.damontecres.wholphin.services.ServerPlaylistQueue.SERVER_ORDER &&
+                        filter == GetItemsFilter() && !recursive
+                    ) {
+                        ApiRequestPager(
+                            api,
+                            GetPlaylistItemsRequest(
+                                playlistId = parent.id,
+                                userId = requireNotNull(serverRepository.currentUser?.id),
+                                fields = SlimItemFields,
+                                enableUserData = true,
+                                enableImageTypes = request.enableImageTypes,
+                            ),
+                            GetPlaylistItemsRequestHandler,
+                            viewModelScope,
+                            useSeriesForPrimary = useSeriesForPrimary,
+                        )
+                    } else {
                         ApiRequestPager(
                             api,
                             request,
@@ -434,7 +457,7 @@ class CollectionFolderViewModel
                             viewModelScope,
                             useSeriesForPrimary = useSeriesForPrimary,
                         )
-                    newPager
+                    }
                 }
 
                 GetItemsFilterOverride.PERSON -> {
@@ -914,6 +937,7 @@ fun CollectionFolderViewContent(
     positionCallback: ((columns: Int, position: Int) -> Unit)? = null,
     filterOptions: List<ItemFilterBy<*>> = DefaultFilterOptions,
     focusRequesterOnEmpty: FocusRequester? = null,
+    headerExtraButtons: @Composable RowScope.() -> Unit = {},
     gridCardContent: @Composable CollectionFolderViewScope.(
         GridItemDetails<BaseItem>,
     ) -> Unit = { (item, index, onClick, onLongClick, widthPx, mod) ->
@@ -1074,6 +1098,7 @@ fun CollectionFolderViewContent(
                         onShowFilterDropdown = { filterDropdownShowing = it },
                         filterButtonFocusRequester = filterButtonFocusRequester,
                         randomButtonFocusRequester = randomButtonFocusRequester,
+                        extraButtons = headerExtraButtons,
                     )
 
                     when (val pager = state.items) {

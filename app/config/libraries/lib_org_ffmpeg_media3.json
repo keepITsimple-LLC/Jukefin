@@ -1,0 +1,11 @@
+{
+  "uniqueId": "org.ffmpeg.media3",
+  "developers": [],
+  "artifactVersion": "9.0",
+  "description": "FFmpeg audio decoders for Media3. This library is separate from the MPV build.",
+  "name": "FFmpeg (Media3 audio)",
+  "licenses": [
+    "lgpl-2.1"
+  ],
+  "website": "https://ffmpeg.org/"
+}

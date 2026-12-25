@@ -1,3 +1,4 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 package com.github.damontecres.wholphin.ui.playback
 
 import android.content.Context
@@ -405,7 +406,7 @@ class PlaybackViewModelTests {
             }
         }
 
-    private fun setupForPlaylist() {
+    private fun setupForPlaylist(items: Playlist = playlistItems) {
         coEvery { mockUserLibraryApi.getItem(playlist.id, any()) } returns
             successResponse(playlist)
         coEvery {
@@ -417,7 +418,7 @@ class PlaybackViewModelTests {
                 recursive = any(),
                 filter = any(),
             )
-        } returns PlaylistCreationResult.Success(playlistItems)
+        } returns PlaylistCreationResult.Success(items)
     }
 
     @Test
@@ -654,7 +655,7 @@ class PlaybackViewModelTests {
                 Assert.assertNull(state.nextUp)
             }
 
-            viewModel.playItemInPlaylist(BaseItem(movie3))
+            viewModel.playItemInPlaylist(2, BaseItem(movie3))
             testScheduler.advanceUntilIdle()
 
             viewModel.state.value.also { state ->
@@ -669,6 +670,20 @@ class PlaybackViewModelTests {
             }
             Assert.assertEquals(movie.id.toString(), mediaItem.captured.mediaId)
             Assert.assertEquals(movie3.id.toString(), mediaItem2.captured.mediaId)
+        }
+
+    @Test
+    fun `clicking a repeat selects that occurrence and rejects a stale position`() =
+        runTest(testDispatcher) {
+            setupForPlaylist(Playlist.fromMedia(listOf(BaseItem(movie), BaseItem(movie2), BaseItem(movie))))
+            setupPreferences {}
+            val viewModel = createViewModel(Destination.PlaybackList(playlist.id))
+            viewModel.playItemInPlaylist(2, BaseItem(movie))
+            testScheduler.advanceUntilIdle()
+            Assert.assertEquals(2, viewModel.state.value.playlistIndex)
+            viewModel.playItemInPlaylist(1, BaseItem(movie))
+            testScheduler.advanceUntilIdle()
+            Assert.assertEquals(2, viewModel.state.value.playlistIndex)
         }
 
     @Test

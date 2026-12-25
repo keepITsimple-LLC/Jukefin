@@ -1,3 +1,4 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 package com.github.damontecres.wholphin.test
 
 import com.github.damontecres.wholphin.util.Version
@@ -16,6 +17,18 @@ class VersionCompareTests {
         val V_0_1_0_6 = Version.fromString("v0.1.0-6-gabc1234")
         val V_0_1_1_4 = Version.fromString("v0.1.1-4-gabc1234")
         val V_0_1_1_5 = Version.fromString("v0.1.1-5-gabc1234")
+    }
+
+    @Test
+    fun forkBuildNumberUpgradesAndRoundTrips() {
+        val old = Version.fromString("1.1.2-75-g03bea0ef")
+        val current = Version.fromString("1.1.2-77")
+        Assert.assertTrue(current.isGreaterThan(old))
+        Assert.assertTrue(current.isGreaterThan(Version.fromString("1.1.2-76")))
+        Assert.assertEquals("v1.1.2-77", current.toString())
+        Assert.assertEquals(current, Version.fromString(current.toString()))
+        Assert.assertNull(Version.tryFromString("1.1.2-77-"))
+        Assert.assertNull(Version.tryFromString("1.1.2-77-g"))
     }
 
     @Test

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Jukefin fork: added or modified 2026-12-20. See CHANGES.md. -->
+<resources>
+    <!-- Name of the DUNE color theme (a product name, not translated) -->
+    <string name="theme_dune" translatable="false">Dune</string>
+
+    <!-- Label of the button drawn on the home screen featured carousel (DUNE look). DUNE shows it
+         in English only; not offered for translation yet. -->
+    <string name="dune_watch_now" translatable="false">Watch Now</string>
+
+    <!--
+        Theme picker labels, indexed by AppThemeColors number.
+        Copy of app_theme_colors (strings.xml) with the DUNE entry appended, kept in this file so
+        strings.xml stays unchanged. Keep in sync with app_theme_colors when upstream adds a theme.
+    -->
+    <string-array name="app_theme_colors_dune" translatable="false">
+        <item>@string/purple</item>
+        <item>@string/blue</item>
+        <item>@string/green</item>
+        <item>@string/orange</item>
+        <item>@string/bold_blue</item>
+        <item>@string/black</item>
+        <item>@string/red</item>
+        <item>@string/brown</item>
+        <item>@string/theme_dune</item>
+    </string-array>
+</resources>

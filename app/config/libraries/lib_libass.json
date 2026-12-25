@@ -1,8 +1,8 @@
 {
   "uniqueId": "com.github.libass.libass",
   "developers": [],
-  "artifactVersion": "master",
-  "description": "libass is a portable subtitle renderer for the ASS/SSA (Advanced Substation Alpha/Substation Alpha) subtitle format",
+  "artifactVersion": "0.17.5",
+  "description": "ASS/SSA subtitle renderer in the MPV player. The Media3 subtitle extension is packaged separately.",
   "name": "libass",
   "licenses": [
     "libass"

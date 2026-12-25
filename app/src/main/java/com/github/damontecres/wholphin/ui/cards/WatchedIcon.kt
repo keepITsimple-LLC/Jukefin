@@ -1,3 +1,4 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 package com.github.damontecres.wholphin.ui.cards
 
 import androidx.compose.foundation.background
@@ -18,6 +19,7 @@ import com.github.damontecres.wholphin.preferences.AppThemeColors
 import com.github.damontecres.wholphin.ui.PreviewTvSpec
 import com.github.damontecres.wholphin.ui.theme.LocalTheme
 import com.github.damontecres.wholphin.ui.theme.WholphinTheme
+import com.github.damontecres.wholphin.ui.theme.colors.DuneColors
 
 @Composable
 fun WatchedIcon(
@@ -50,6 +52,8 @@ fun WatchedIconBackground(): Color =
         -> MaterialTheme.colorScheme.border.copy(alpha = 1f)
 
         AppThemeColors.OLED_BLACK -> MaterialTheme.colorScheme.secondaryContainer
+
+        AppThemeColors.DUNE -> DuneColors.card
     }
 
 @Composable
@@ -64,6 +68,7 @@ fun WatchedIconColor(): Color =
         AppThemeColors.OLED_BLACK,
         AppThemeColors.RED,
         AppThemeColors.BROWN,
+        AppThemeColors.DUNE,
         -> Color.White // MaterialTheme.colorScheme.onSurface
     }
 

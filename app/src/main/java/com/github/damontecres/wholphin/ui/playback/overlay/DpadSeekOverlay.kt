@@ -1,3 +1,4 @@
+// Jukefin, 2026-12-21. GPL-2.0. See CHANGES.md.
 package com.github.damontecres.wholphin.ui.playback.overlay
 
 import androidx.compose.foundation.layout.Arrangement
@@ -56,10 +57,10 @@ fun DpadSeekOverlay(
                         .padding(bottom = 8.dp),
             )
         }
-        StaticSeekBarImpl(
+        TimelineTrack(
             progress = seekProgressPercent,
             bufferedProgress = bufferedProgress,
-            durationMs = durationMs,
+            expanded = true,
             modifier = Modifier.fillMaxWidth(),
         )
         SeekTimecodes(

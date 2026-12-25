@@ -1,0 +1,11 @@
+{
+  "uniqueId": "org.gnu.libtasn1",
+  "developers": [],
+  "artifactVersion": "4.21.0",
+  "description": "ASN.1 library used by GnuTLS.",
+  "name": "libtasn1",
+  "licenses": [
+    "lgpl-2.1"
+  ],
+  "website": "https://www.gnu.org/software/libtasn1/"
+}

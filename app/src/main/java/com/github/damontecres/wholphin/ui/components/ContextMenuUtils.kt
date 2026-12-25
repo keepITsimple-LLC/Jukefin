@@ -1,3 +1,4 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 package com.github.damontecres.wholphin.ui.components
 
 import androidx.compose.runtime.Composable
@@ -55,6 +56,7 @@ class ContextMenuUtils(
         var overviewDialog by remember { mutableStateOf<ItemDetailsDialogInfo?>(null) }
         var showPlaylistDialog by remember { mutableStateOf<Optional<UUID>>(Optional.absent()) }
         val playlistState by playlistViewModel.playlistState.collectAsState()
+        val rebuildPlaylist = LocalPlaylistRebuildAction.current
 
         overviewDialog?.let { info ->
             ItemDetailsDialog(
@@ -91,6 +93,7 @@ class ContextMenuUtils(
                             // Not supported on this page
                         },
                         onClickAddToQueue = playlistViewModel::addToQueue,
+                        onRebuildPlaylist = rebuildPlaylist,
                     )
                 }
             val contextMenu =

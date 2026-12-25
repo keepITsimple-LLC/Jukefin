@@ -1,3 +1,4 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 package com.github.damontecres.wholphin.ui.detail.movie
 
 import androidx.compose.foundation.layout.Arrangement
@@ -27,8 +28,10 @@ import com.github.damontecres.wholphin.ui.components.OverviewText
 import com.github.damontecres.wholphin.ui.components.QuickDetails
 import com.github.damontecres.wholphin.ui.components.TitleOrLogo
 import com.github.damontecres.wholphin.ui.components.VideoStreamDetails
+import com.github.damontecres.wholphin.ui.detail.dune.DuneDetailHeader
 import com.github.damontecres.wholphin.ui.isNotNullOrBlank
 import com.github.damontecres.wholphin.ui.letNotEmpty
+import com.github.damontecres.wholphin.ui.theme.isDuneTheme
 import com.github.damontecres.wholphin.util.ExceptionHandler
 import kotlinx.coroutines.launch
 import org.jellyfin.sdk.model.api.PersonKind
@@ -42,6 +45,10 @@ fun MovieDetailsHeader(
     overviewOnClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (isDuneTheme()) {
+        DuneDetailHeader(movie, chosenStreams, preferences.appPreferences.interfacePreferences.showLogos, overviewOnClick, bringIntoViewRequester, modifier)
+        return
+    }
     val dto = movie.data
     val context = LocalContext.current
     val scope = rememberCoroutineScope()

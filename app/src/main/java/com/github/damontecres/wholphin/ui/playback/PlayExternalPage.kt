@@ -1,3 +1,4 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 package com.github.damontecres.wholphin.ui.playback
 
 import android.app.Activity
@@ -32,6 +33,7 @@ import com.github.damontecres.wholphin.services.PlaylistCreationResult
 import com.github.damontecres.wholphin.services.PlaylistCreator
 import com.github.damontecres.wholphin.services.StreamChoiceService
 import com.github.damontecres.wholphin.services.UserPreferencesService
+import com.github.damontecres.wholphin.services.hydratePlaylistItem
 import com.github.damontecres.wholphin.ui.components.ErrorMessage
 import com.github.damontecres.wholphin.ui.components.LoadingPage
 import com.github.damontecres.wholphin.ui.findActivity
@@ -88,7 +90,7 @@ class PlayExternalViewModel
             state.update { it.copy(loading = LoadingState.Loading) }
             viewModelScope.launchDefault {
                 val prefs = userPreferencesService.getCurrent()
-                val positionMs: Long
+                var positionMs: Long
                 val itemId =
                     when (val d = destination) {
                         is Destination.Playback -> {
@@ -97,7 +99,7 @@ class PlayExternalViewModel
                         }
 
                         is Destination.PlaybackList -> {
-                            positionMs = 0
+                            positionMs = d.startPositionMs
                             d.itemId
                         }
 
@@ -119,6 +121,8 @@ class PlayExternalViewModel
                                     shuffled = destination.shuffle,
                                     recursive = destination.recursive,
                                     filter = destination.filter,
+                                    mode = destination.mode,
+                                    startItemId = destination.startItemId,
                                 )
                             when (val r = playlistResult) {
                                 is PlaylistCreationResult.Error -> {
@@ -136,7 +140,12 @@ class PlayExternalViewModel
                                         navigationManager.goBack()
                                         return@launchDefault
                                     }
-                                    r.playlist.items.first()
+                                    if (positionMs == 0L) positionMs = r.startPositionMs
+                                    r.source?.let { source ->
+                                        playlistCreator.playlistBookmarks.onItemStarted(source, r.playlist.items.first().id)
+                                    }
+                                    // Queue items from a server playlist are slim, so fetch full details
+                                    api.hydratePlaylistItem(r.playlist.items.first())
                                 }
                             }
                         } else {
@@ -191,7 +200,7 @@ class PlayExternalViewModel
                             val format = it.path?.let { File(it).extension } ?: "srt"
                             api.subtitleApi
                                 .getSubtitleUrl(
-                                    routeItemId = itemId,
+                                    routeItemId = playlistItem.id,
                                     routeMediaSourceId = mediaSource.id!!,
                                     routeIndex = it.index,
                                     routeFormat = format,
@@ -265,7 +274,7 @@ class PlayExternalViewModel
                     api.playStateApi.reportPlaybackStart(
                         PlaybackStartInfo(
                             canSeek = false,
-                            itemId = itemId,
+                            itemId = playlistItem.id,
                             isPaused = false,
                             playMethod = PlayMethod.DIRECT_PLAY,
                             repeatMode = RepeatMode.REPEAT_NONE,

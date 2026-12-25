@@ -1,0 +1,11 @@
+{
+  "uniqueId": "org.gnu.nettle",
+  "developers": [],
+  "artifactVersion": "3.10.2",
+  "description": "Cryptographic library used by GnuTLS, including Hogweed. This build uses the GPLv2 option.",
+  "name": "Nettle",
+  "licenses": [
+    "gpl-2.0"
+  ],
+  "website": "https://www.lysator.liu.se/~nisse/nettle/"
+}

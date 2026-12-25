@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Jukefin fork: added or modified 2026-12-20. See CHANGES.md. -->
 <resources>
     <string name="about">O aplikaci</string>
     <string name="active_recordings">Aktivní nahrávání</string>
@@ -489,8 +490,8 @@
     <string name="content_scale_fill">Vyplnit</string>
     <string name="content_scale_fill_width">Vyplnit šířku</string>
     <string name="content_scale_fill_height">Vyplnit výšku</string>
-    <string name="display_preset_default">Výchozí předvolba Wholphin</string>
-    <string name="display_preset_compact">Wholphin kompaktní</string>
+    <string name="display_preset_default">Výchozí předvolba Jukefin</string>
+    <string name="display_preset_compact">Jukefin kompaktní</string>
     <string name="display_preset_series_thumb">Obrázky náhledů seriálů</string>
     <string name="display_preset_episode_thumbnails">Obrázky náhledů epizod</string>
     <string name="volume_lowest">Nejnižší</string>

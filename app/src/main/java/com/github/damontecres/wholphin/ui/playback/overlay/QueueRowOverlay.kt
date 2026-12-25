@@ -1,3 +1,4 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 package com.github.damontecres.wholphin.ui.playback.overlay
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -35,7 +36,7 @@ fun QueueRowOverlay(
     controllerViewState: ControllerViewState,
     nextState: OverlayViewState,
     onChangeState: (OverlayViewState) -> Unit,
-    onClickPlaylist: (BaseItem) -> Unit,
+    onClickPlaylist: (Int, BaseItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val focusRequester = remember { FocusRequester() }
@@ -80,7 +81,7 @@ fun QueueRowOverlay(
                 SeasonCard(
                     item = item.item,
                     onClick = {
-                        onClickPlaylist.invoke(item.item)
+                        onClickPlaylist.invoke(index, item.item)
                         controllerViewState.hideControls()
                     },
                     onLongClick = {},

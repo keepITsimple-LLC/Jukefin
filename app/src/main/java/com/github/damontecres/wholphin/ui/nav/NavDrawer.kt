@@ -1,9 +1,11 @@
+// Jukefin fork: added or modified 2026-12-20 and 2026-12-21. See CHANGES.md.
 package com.github.damontecres.wholphin.ui.nav
 
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateIntOffsetAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
@@ -63,7 +65,6 @@ import androidx.tv.material3.DrawerValue
 import androidx.tv.material3.Icon
 import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.NavigationDrawerItemDefaults
 import androidx.tv.material3.NavigationDrawerScope
 import androidx.tv.material3.ProvideTextStyle
 import androidx.tv.material3.Text
@@ -83,19 +84,31 @@ import com.github.damontecres.wholphin.ui.components.TimeDisplay
 import com.github.damontecres.wholphin.ui.enableMarquee
 import com.github.damontecres.wholphin.ui.ifElse
 import com.github.damontecres.wholphin.ui.launchDefault
+import com.github.damontecres.wholphin.ui.launchIO
+import com.github.damontecres.wholphin.ui.nav.dune.DuneNavFrame
 import com.github.damontecres.wholphin.ui.preferences.PreferenceScreenOption
 import com.github.damontecres.wholphin.ui.setup.UserIconCardImage
+import com.github.damontecres.wholphin.ui.showToast
 import com.github.damontecres.wholphin.ui.spacedByWithFooter
 import com.github.damontecres.wholphin.ui.theme.LocalTheme
+import com.github.damontecres.wholphin.ui.theme.isDuneTheme
 import com.github.damontecres.wholphin.ui.toServerString
 import com.github.damontecres.wholphin.ui.tryRequestFocus
+import com.github.damontecres.wholphin.util.WholphinDispatchers
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withContext
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.extensions.imageApi
+import org.jellyfin.sdk.api.client.extensions.itemsApi
+import org.jellyfin.sdk.model.api.BaseItemKind
 import org.jellyfin.sdk.model.api.CollectionType
+import org.jellyfin.sdk.model.api.ItemSortBy
+import org.jellyfin.sdk.model.api.request.GetItemsRequest
 import timber.log.Timber
 import java.util.UUID
 import javax.inject.Inject
@@ -207,6 +220,48 @@ class NavDrawerViewModel
                 setupNavigationManager.navigateTo(userList)
             }
         }
+
+        private var randomMovieJob: Job? = null
+
+        /**
+         * The Random button of the DUNE top row: opens the details of one random movie, as DUNE's did. Movies from
+         * every library the user can see count. A press while the previous one is still loading is ignored.
+         */
+        fun openRandomMovie(
+            context: Context,
+            userId: UUID,
+        ) {
+            if (randomMovieJob?.isActive == true) return
+            randomMovieJob =
+                viewModelScope.launchIO {
+                    try {
+                        val request =
+                            GetItemsRequest(
+                                userId = userId,
+                                includeItemTypes = listOf(BaseItemKind.MOVIE),
+                                recursive = true,
+                                sortBy = listOf(ItemSortBy.RANDOM),
+                                limit = 1,
+                                enableUserData = false,
+                                enableImages = false,
+                            )
+                        val movie = api.itemsApi.getItems(request).content.items.firstOrNull()
+                        if (movie == null) {
+                            showToast(context, context.getString(R.string.dune_nav_random_none))
+                        } else {
+                            Timber.i("Random movie: %s", movie.id)
+                            withContext(WholphinDispatchers.Main) {
+                                navigationManager.navigateTo(Destination.MediaItem(movie.id, BaseItemKind.MOVIE))
+                            }
+                        }
+                    } catch (ex: CancellationException) {
+                        throw ex
+                    } catch (ex: Exception) {
+                        Timber.e(ex, "Could not pick a random movie")
+                        showToast(context, context.getString(R.string.dune_nav_random_failed))
+                    }
+                }
+        }
     }
 
 data class NavDrawerState(
@@ -287,6 +342,11 @@ fun NavDrawer(
             key = "${server.id}_${user.id}", // Keyed to the server & user to ensure its reset when switching either
         ),
 ) {
+    if (isDuneTheme()) {
+        // DUNE look: top navigation row instead of this drawer
+        DuneNavFrame(destination, preferences, user, server, onClearBackdrop, viewModel, modifier)
+        return
+    }
     LaunchedEffect(Unit) { viewModel.updateSelectedIndex() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -309,8 +369,8 @@ fun NavDrawer(
         viewModel.setShowMore(false)
     }
 
-    val closedDrawerWidth = CollapsedDrawerItemWidth
-    val openDrawerWidth = ExpandedDrawerItemWidth
+    val closedDrawerWidth = RailRest
+    val openDrawerWidth = RailOpen
     val offset by animateIntOffsetAsState(
         targetValue =
             IntOffset(
@@ -322,12 +382,12 @@ fun NavDrawer(
             ),
         animationSpec =
             spring(
-                stiffness = DrawerAnimationStiffness,
+                stiffness = Spring.StiffnessMedium,
                 visibilityThreshold = IntOffset.VisibilityThreshold,
             ),
     )
 
-    ModalNavigationDrawer(
+    LibraryRail(
         modifier = modifier,
         drawerState = drawerState,
         drawerContent = { drawerValue ->
@@ -575,9 +635,9 @@ fun NavigationDrawerScope.ProfileIcon(
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
     val focused by interactionSource.collectIsFocusedAsState()
-    NavigationDrawerItem(
+    RailEntry(
+        spokenLabel = user.name ?: user.id.toString(),
         modifier = modifier,
-        selected = false,
         onClick = onClick,
         leadingContent = {
             UserIconCardImage(
@@ -585,7 +645,7 @@ fun NavigationDrawerScope.ProfileIcon(
                 name = user.name,
                 imageUrl = imageUrl,
                 alpha = if (drawerOpen) 1f else .5f,
-                modifier = Modifier.size(DrawerIconSize),
+                modifier = Modifier.size(RailGlyph),
             )
         },
         supportingContent = {
@@ -616,9 +676,9 @@ fun NavigationDrawerScope.IconNavItem(
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
     val focused by interactionSource.collectIsFocusedAsState()
-    NavigationDrawerItem(
+    RailEntry(
+        spokenLabel = text,
         modifier = modifier,
-        selected = false,
         onClick = onClick,
         leadingContent = {
             val color = navItemColor(selected, focused, drawerOpen)
@@ -626,7 +686,7 @@ fun NavigationDrawerScope.IconNavItem(
                 icon,
                 contentDescription = null,
                 tint = color,
-                modifier = Modifier.size(DrawerIconSize),
+                modifier = Modifier.size(RailGlyph),
             )
         },
         supportingContent =
@@ -691,14 +751,11 @@ fun NavigationDrawerScope.NavItem(
             }
         }
     val focused by interactionSource.collectIsFocusedAsState()
-    NavigationDrawerItem(
+    RailEntry(
+        spokenLabel = library.name(context),
         modifier = modifier,
-        selected = false,
         onClick = onClick,
-        colors =
-            NavigationDrawerItemDefaults.colors(
-                containerColor = containerColor,
-            ),
+        containerColor = containerColor,
         leadingContent = {
             val color = navItemColor(selected, focused, drawerOpen)
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -716,7 +773,7 @@ fun NavigationDrawerScope.NavItem(
                         painter = painterResource(icon),
                         contentDescription = null,
                         tint = color,
-                        modifier = Modifier.size(DrawerIconSize),
+                        modifier = Modifier.size(RailGlyph),
                     )
                 }
             }
@@ -776,6 +833,7 @@ fun navItemColor(
                     AppThemeColors.ORANGE,
                     AppThemeColors.RED,
                     AppThemeColors.BROWN,
+                    AppThemeColors.DUNE,
                     -> MaterialTheme.colorScheme.border
 
                     AppThemeColors.BOLD_BLUE,

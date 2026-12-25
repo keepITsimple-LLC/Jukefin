@@ -1,3 +1,4 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 package com.github.damontecres.wholphin
 
 import android.content.Context
@@ -340,9 +341,7 @@ class MainActivity : AppCompatActivity() {
             val appPreferences = userPreferencesDataStore.data.first()
             if (UpdateChecker.ACTIVE && appPreferences.autoCheckForUpdates) {
                 try {
-                    updateChecker.maybeShowUpdateToast(
-                        appPreferences.updateUrl,
-                    )
+                    updateChecker.maybeShowUpdateToast()
                 } catch (ex: Exception) {
                     Timber.w(
                         ex,
@@ -491,16 +490,14 @@ class MainActivityViewModel
             val result = intent?.let { intentService.parseIntent(intent) }
             when (result) {
                 is IntentResult.Error -> {
-                    val current = serverRepository.current.value
-                    val destination =
-                        if (current != null) {
-                            SetupDestination.UserList(current.server)
-                        } else {
-                            SetupDestination.ServerList
-                        }
-                    setupNavigationManager.navigateTo(destination)
                     Timber.e("Error parsing intent: %s", result.message)
                     showToast(context, result.message)
+                    if (serverRepository.current.value != null) {
+                        // Fork: a bad intent must not throw a signed-in user out to the user list
+                        // (which also forgets the last session). Report it and carry on as a normal start.
+                        return false
+                    }
+                    setupNavigationManager.navigateTo(SetupDestination.ServerList)
                     return true
                 }
 

@@ -1,3 +1,4 @@
+// Jukefin fork: added or modified 2026-12-20 and 2026-12-21. See CHANGES.md.
 package com.github.damontecres.wholphin.ui.preferences
 
 import android.widget.Toast
@@ -64,12 +65,9 @@ import com.github.damontecres.wholphin.preferences.experimentalPreferences
 import com.github.damontecres.wholphin.preferences.lazyListWrapScrolling
 import com.github.damontecres.wholphin.preferences.screensaverPreferences
 import com.github.damontecres.wholphin.preferences.updatePlaybackPreferences
-import com.github.damontecres.wholphin.services.Release
 import com.github.damontecres.wholphin.services.SeerrConnectionStatus
 import com.github.damontecres.wholphin.services.UpdateChecker
 import com.github.damontecres.wholphin.ui.components.ConfirmDialog
-import com.github.damontecres.wholphin.ui.components.ErrorMessage
-import com.github.damontecres.wholphin.ui.components.LoadingPage
 import com.github.damontecres.wholphin.ui.components.ScrollableDialog
 import com.github.damontecres.wholphin.ui.ifElse
 import com.github.damontecres.wholphin.ui.indexOfFirstOrNull
@@ -78,14 +76,12 @@ import com.github.damontecres.wholphin.ui.playOnClickSound
 import com.github.damontecres.wholphin.ui.playSoundOnFocus
 import com.github.damontecres.wholphin.ui.preferences.subtitle.SubtitleSettings
 import com.github.damontecres.wholphin.ui.serverSupportedMessage
-import com.github.damontecres.wholphin.ui.setup.ReleaseNotes
 import com.github.damontecres.wholphin.ui.setup.UpdateViewModel
 import com.github.damontecres.wholphin.ui.setup.seerr.SeerrDialog
 import com.github.damontecres.wholphin.ui.setup.seerr.SeerrDialogMode
 import com.github.damontecres.wholphin.ui.setup.seerr.SwitchSeerrViewModel
 import com.github.damontecres.wholphin.ui.showToast
 import com.github.damontecres.wholphin.ui.tryRequestFocus
-import com.github.damontecres.wholphin.util.DataLoadingState
 import com.github.damontecres.wholphin.util.ExceptionHandler
 import com.github.damontecres.wholphin.util.LoadingState
 import kotlinx.coroutines.launch
@@ -115,6 +111,7 @@ fun PreferencesContent(
     val currentUser by viewModel.currentUser.collectAsState()
     var showPinFlow by remember { mutableStateOf(false) }
     var showVersionDialog by remember { mutableStateOf(false) }
+    var showPrivacyDialog by remember { mutableStateOf(false) }
     val players by viewModel.externalPlayers.collectAsState()
     val serverSupported by viewModel.serverSupported.collectAsState()
     val serverVersionMessage =
@@ -144,12 +141,6 @@ fun PreferencesContent(
 
     val updateState by updateVM.state.collectAsState()
     val release = updateState.release
-    LaunchedEffect(preferences.updateUrl, preferences.autoCheckForUpdates) {
-        if (UpdateChecker.ACTIVE && preferences.autoCheckForUpdates) {
-            updateVM.init()
-        }
-    }
-
     val movementSounds = false
     val installedVersion = updateVM.currentVersion
     val updateAvailable =
@@ -334,6 +325,17 @@ fun PreferencesContent(
                                 }
                             }
                             when (pref) {
+                                AppPreference.PrivacyPolicy -> {
+                                    ClickPreference(
+                                        title = stringResource(R.string.jukefin_privacy_title),
+                                        summary = "keepITsimple LLC",
+                                        onClick = { showPrivacyDialog = true },
+                                        onLongClick = { showPrivacyDialog = true },
+                                        interactionSource = interactionSource,
+                                        modifier = focusModifier,
+                                    )
+                                }
+
                                 AppPreference.InstalledVersion -> {
                                     ClickPreference(
                                         title = stringResource(R.string.installed_version),
@@ -351,36 +353,10 @@ fun PreferencesContent(
 
                                 AppPreference.Update -> {
                                     ClickPreference(
-                                        title =
-                                            if (release != null && updateAvailable) {
-                                                stringResource(R.string.install_update)
-                                            } else if (!preferences.autoCheckForUpdates && release == null) {
-                                                stringResource(R.string.check_for_updates)
-                                            } else {
-                                                stringResource(R.string.no_update_available)
-                                            },
-                                        onClick = {
-                                            if (movementSounds) playOnClickSound(context)
-                                            if (release != null && updateAvailable) {
-                                                release?.let {
-                                                    viewModel.navigationManager.navigateTo(
-                                                        Destination.UpdateApp,
-                                                    )
-                                                }
-                                            } else {
-                                                updateVM.init()
-                                            }
-                                        },
-                                        onLongClick = {
-                                            if (movementSounds) playOnClickSound(context)
-                                            viewModel.navigationManager.navigateTo(Destination.UpdateApp)
-                                        },
-                                        summary =
-                                            if (updateAvailable) {
-                                                release?.version?.toString()
-                                            } else {
-                                                null
-                                            },
+                                        title = stringResource(R.string.check_for_updates),
+                                        summary = "keepITsimple-LLC/Jukefin · GitHub Releases",
+                                        onClick = { viewModel.navigationManager.navigateTo(Destination.UpdateApp) },
+                                        onLongClick = { viewModel.navigationManager.navigateTo(Destination.UpdateApp) },
                                         interactionSource = interactionSource,
                                         modifier = focusModifier,
                                     )
@@ -761,30 +737,22 @@ fun PreferencesContent(
             },
         )
     }
-    if (showVersionDialog) {
-        LaunchedEffect(Unit) {
-            viewModel.fetchReleaseNotes()
+    if (showPrivacyDialog) {
+        val paragraphs = remember(resources) {
+            resources.openRawResource(R.raw.jukefin_privacy).bufferedReader().use {
+                it.readText().replace("\r\n", "\n").trim().split("\n\n")
+            }
         }
-        val release by viewModel.releaseNotes.collectAsState()
-        ScrollableDialog(
-            onDismissRequest = { showVersionDialog = false },
-        ) {
+        ScrollableDialog(onDismissRequest = { showPrivacyDialog = false }) {
+            paragraphs.forEach { paragraph ->
+                item { Text(paragraph) }
+            }
+        }
+    }
+    if (showVersionDialog) {
+        ScrollableDialog(onDismissRequest = { showVersionDialog = false }) {
             item {
-                when (val r = release) {
-                    is DataLoadingState.Error -> {
-                        ErrorMessage(message = "Error", exception = r.exception)
-                    }
-
-                    DataLoadingState.Pending,
-                    DataLoadingState.Loading,
-                    -> {
-                        LoadingPage()
-                    }
-
-                    is DataLoadingState.Success<Release> -> {
-                        ReleaseNotes(r.data)
-                    }
-                }
+                Text("Jukefin • Android TV\n\nAn independent fork of Wholphin with interface work adapted from DUNE.\n\nGNU GPL version 2. Updates for sideloaded builds come from keepITsimple-LLC/Jukefin.")
             }
         }
     }

@@ -1,3 +1,4 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 package com.github.damontecres.wholphin.ui.detail.series
 
 import androidx.compose.foundation.layout.Arrangement
@@ -12,7 +13,7 @@ import androidx.compose.ui.focus.FocusState
 import com.github.damontecres.wholphin.data.ChosenStreams
 import com.github.damontecres.wholphin.data.model.BaseItem
 import com.github.damontecres.wholphin.preferences.UserPreferences
-import com.github.damontecres.wholphin.ui.components.ExpandablePlayButtons
+import com.github.damontecres.wholphin.ui.detail.dune.DetailPlayButtons
 import com.github.damontecres.wholphin.ui.data.ChooseVersionParams
 import org.jellyfin.sdk.model.api.MediaSourceInfo
 import org.jellyfin.sdk.model.extensions.ticks
@@ -41,7 +42,7 @@ fun FocusedEpisodeFooter(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier,
     ) {
-        ExpandablePlayButtons(
+        DetailPlayButtons(
             title = ep.title ?: "",
             resumePosition = resumePosition,
             watched = dto.userData?.played ?: false,

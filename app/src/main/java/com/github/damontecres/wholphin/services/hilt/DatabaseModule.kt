@@ -1,3 +1,4 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 package com.github.damontecres.wholphin.services.hilt
 
 import android.content.Context
@@ -22,6 +23,7 @@ import com.github.damontecres.wholphin.data.SeriesTrackChoiceDao
 import com.github.damontecres.wholphin.data.ServerPreferencesDao
 import com.github.damontecres.wholphin.preferences.AppPreferences
 import com.github.damontecres.wholphin.preferences.AppPreferencesSerializer
+import com.github.damontecres.wholphin.preferences.ForkPreferences
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -92,6 +94,7 @@ object DatabaseModule {
     ): DataStore<AppPreferences> =
         DataStoreFactory.create(
             serializer = userPreferencesSerializer,
+            migrations = listOf(ForkPreferences.themeNumberMigration),
             produceFile = { context.dataStoreFile("app_preferences.pb") },
             corruptionHandler =
                 ReplaceFileCorruptionHandler(

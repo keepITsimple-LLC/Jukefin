@@ -1,3 +1,4 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 package com.github.damontecres.wholphin.ui.components
 
 import android.content.res.Resources
@@ -96,6 +97,7 @@ data class ContextMenuActions(
     val onClickRemoveFromNextUp: (BaseItem) -> Unit = {},
     val onClickAddToQueue: (BaseItem) -> Unit = {},
     val onRemoveFromPlaylist: (Int, UUID) -> Unit = { _, _ -> },
+    val onRebuildPlaylist: ((BaseItem) -> Unit)? = null,
 )
 
 data class PersonContextActions(
@@ -421,6 +423,7 @@ private fun buildContextMenuItems(
                 },
             )
         }
+        addRebuildPlaylistEntry(item, actions.onRebuildPlaylist)
         if (contextMenu.showStreamChoices) {
             item.data.mediaSources?.letNotEmpty { sources ->
                 val source =

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Jukefin: scalable TV artwork, 2026-12-25. See CHANGES.md. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="25" android:translateY="25" android:scaleX="0.58" android:scaleY="0.58">
+        <path android:fillColor="#61e1bc"
+            android:pathData="M9 91V49C9 24 26 7 50 7C74 7 91 24 91 49V91H77V49C77 32 66 21 50 21C34 21 23 32 23 49V91Z" />
+        <path android:fillColor="#fff4de"
+            android:pathData="M31 66V48C31 37 39 29 50 29C61 29 69 37 69 48V66Z" />
+        <path android:fillColor="#08292c"
+            android:pathData="M44 38L60 48L44 58Z" />
+        <path android:fillColor="#61e1bc"
+            android:pathData="M34.5,74H65.5a3.5,3.5 0 0,1 0,7H34.5a3.5,3.5 0 0,1 0,-7Z" />
+        <path android:fillColor="#61e1bc"
+            android:pathData="M33.5,86H66.5a2.5,2.5 0 0,1 0,5H33.5a2.5,2.5 0 0,1 0,-5Z" />
+    </group>
+</vector>

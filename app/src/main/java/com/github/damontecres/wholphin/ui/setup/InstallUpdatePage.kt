@@ -1,8 +1,6 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 package com.github.damontecres.wholphin.ui.setup
 
-import android.Manifest
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.scrollBy
@@ -21,12 +19,12 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
+import android.widget.Toast
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
@@ -49,22 +47,16 @@ import com.github.damontecres.wholphin.services.DownloadCallback
 import com.github.damontecres.wholphin.services.NavigationManager
 import com.github.damontecres.wholphin.services.Release
 import com.github.damontecres.wholphin.services.UpdateChecker
-import com.github.damontecres.wholphin.services.UserPreferencesService
 import com.github.damontecres.wholphin.ui.OneTimeLaunchedEffect
-import com.github.damontecres.wholphin.ui.PreviewTvSpec
 import com.github.damontecres.wholphin.ui.components.BasicDialog
-import com.github.damontecres.wholphin.ui.components.ErrorMessage
 import com.github.damontecres.wholphin.ui.components.LoadingPage
 import com.github.damontecres.wholphin.ui.components.TextButton
 import com.github.damontecres.wholphin.ui.dimAndBlur
 import com.github.damontecres.wholphin.ui.formatBytes
 import com.github.damontecres.wholphin.ui.launchIO
-import com.github.damontecres.wholphin.ui.theme.WholphinTheme
 import com.github.damontecres.wholphin.util.ExceptionHandler
 import com.github.damontecres.wholphin.util.LoadingState
 import com.github.damontecres.wholphin.util.Version
-import com.mikepenz.markdown.m3.Markdown
-import com.mikepenz.markdown.m3.markdownTypography
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -72,14 +64,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import timber.log.Timber
 import javax.inject.Inject
 
 @HiltViewModel
 class UpdateViewModel
     @Inject
     constructor(
-        private val userPreferencesService: UserPreferencesService,
         val updater: UpdateChecker,
         val navigationManager: NavigationManager,
     ) : ViewModel(),
@@ -95,9 +85,9 @@ class UpdateViewModel
         fun init() {
             _state.update { it.copy(loading = LoadingState.Loading) }
             viewModelScope.launchIO {
-                val updateUrl = userPreferencesService.getCurrent().appPreferences.updateUrl
+
                 try {
-                    val release = updater.getLatestRelease(updateUrl)
+                    val release = updater.getLatestRelease()
                     _state.update {
                         it.copy(
                             loading = LoadingState.Success,
@@ -105,9 +95,10 @@ class UpdateViewModel
                             contentLength = -1L,
                         )
                     }
+                } catch (ex: CancellationException) {
+                    throw ex
                 } catch (ex: Exception) {
-                    Timber.e(ex, "Error fetching release from %s", updateUrl)
-                    _state.update { it.copy(loading = LoadingState.Error(ex)) }
+                    _state.update { it.copy(loading = LoadingState.Error("Could not check GitHub. Check your connection and try again.")) }
                 }
             }
         }
@@ -115,6 +106,7 @@ class UpdateViewModel
         private var downloadJob: Job? = null
 
         fun installRelease(release: Release) {
+            if (downloadJob?.isActive == true) return
             downloadJob =
                 viewModelScope.launchIO {
                     try {
@@ -124,8 +116,7 @@ class UpdateViewModel
                     } catch (ex: CancellationException) {
                         throw ex
                     } catch (ex: Exception) {
-                        Timber.e(ex, "Error downloading")
-                        _state.update { it.copy(loading = LoadingState.Error(ex)) }
+                        _state.update { it.copy(loading = LoadingState.Error("Could not download, verify or open the update. No changes made.")) }
                     } finally {
                         _state.update { it.copy(downloading = false) }
                     }
@@ -169,20 +160,10 @@ fun InstallUpdatePage(
     OneTimeLaunchedEffect { viewModel.init() }
 
     val state by viewModel.state.collectAsState()
-    var permissions by remember { mutableStateOf(viewModel.updater.hasPermissions()) }
-    val launcher =
-        rememberLauncherForActivityResult(
-            ActivityResultContracts.RequestPermission(),
-        ) { isGranted: Boolean ->
-            if (isGranted) {
-                permissions = true
-            } else {
-                // TODO
-            }
-        }
+    val context = LocalContext.current
     when (val st = state.loading) {
         is LoadingState.Error -> {
-            ErrorMessage(st, modifier)
+            UpdateMessage(st.localizedMessage, modifier) { viewModel.init() }
         }
 
         LoadingState.Loading,
@@ -193,15 +174,19 @@ fun InstallUpdatePage(
 
         LoadingState.Success -> {
             val release = state.release
-            if (release != null) {
+            if (release != null && release.version.isGreaterThan(viewModel.currentVersion)) {
                 InstallUpdatePageContent(
                     currentVersion = viewModel.currentVersion,
                     release = release,
                     onInstallRelease = {
-                        if (!permissions) {
-                            launcher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                        } else {
+                        if (viewModel.updater.hasPermissions()) {
                             viewModel.installRelease(release)
+                        } else {
+                            val hint = "Allow installs from Jukefin, then return and choose Download and update again."
+                            Toast.makeText(context, hint, Toast.LENGTH_LONG).show()
+                            runCatching { viewModel.updater.openInstallSettings() }.onFailure {
+                                Toast.makeText(context, "This TV does not allow Jukefin to open install settings.", Toast.LENGTH_LONG).show()
+                            }
                         }
                     },
                     onCancel = {
@@ -210,9 +195,12 @@ fun InstallUpdatePage(
                     modifier = modifier.dimAndBlur(state.downloading),
                 )
             } else {
-                Text(
-                    text = "No release found! Check the update URL.",
-                )
+                val message = if (release == null) {
+                    "No compatible Jukefin release is available yet."
+                } else {
+                    "You're up to date."
+                }
+                UpdateMessage("Jukefin ${viewModel.currentVersion}\n$message", modifier) { viewModel.init() }
             }
             if (state.downloading) {
                 val bytesDownloaded by viewModel.bytesDownloaded.collectAsState(0L)
@@ -225,6 +213,15 @@ fun InstallUpdatePage(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun UpdateMessage(message: String, modifier: Modifier, retry: () -> Unit) {
+    Column(modifier = modifier.padding(36.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(text = message, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleLarge)
+        Text(text = "Source: keepITsimple-LLC/Jukefin on GitHub", color = MaterialTheme.colorScheme.onSurface)
+        TextButton(stringRes = R.string.check_for_updates, onClick = retry)
     }
 }
 
@@ -285,7 +282,7 @@ fun InstallUpdatePageContent(
                     },
         ) {
             item {
-                ReleaseNotes(release)
+                Text(text = "Jukefin ${release.version}\nkeepITsimple-LLC/Jukefin\n\n" + release.body.orEmpty(), color = MaterialTheme.colorScheme.onSurface)
             }
         }
         Column(
@@ -323,26 +320,7 @@ fun InstallUpdatePageContent(
 }
 
 @Composable
-fun ReleaseNotes(
-    release: Release,
-    modifier: Modifier = Modifier,
-) {
-    Markdown(
-        content = release.content,
-        typography =
-            markdownTypography(
-                h1 = MaterialTheme.typography.headlineLarge,
-                h2 = MaterialTheme.typography.headlineMedium,
-                h3 = MaterialTheme.typography.headlineSmall,
-                text = MaterialTheme.typography.bodySmall,
-                code = MaterialTheme.typography.bodySmall,
-            ),
-        modifier = modifier,
-    )
-}
-
-@Composable
-fun DownloadDialog(
+private fun DownloadDialog(
     contentLength: Long,
     bytesDownloaded: Long,
     onDismissRequest: () -> Unit,
@@ -401,41 +379,5 @@ fun DownloadDialog(
                 )
             }
         }
-    }
-}
-
-@PreviewTvSpec
-@Composable
-private fun InstallUpdatePageContentPreview() {
-    WholphinTheme {
-        InstallUpdatePageContent(
-            currentVersion = Version.fromString("v0.4.0"),
-            release =
-                Release(
-                    version = Version.fromString("v0.5.3"),
-                    downloadUrl = "https://url",
-                    publishedAt = null,
-                    body =
-                        "## Header 2\n" +
-                            "Lorem ipsum dolor sit amet consectetur adipiscing elit. Quisque faucibus " +
-                            "ex sapien vitae pellentesque sem placerat. In id cursus mi pretium " +
-                            "tellus duis convallis. Tempus leo eu aenean sed diam urna tempor. " +
-                            "Pulvinar vivamus fringilla lacus nec metus bibendum egestas. " +
-                            "Iaculis massa nisl malesuada lacinia integer nunc posuere. " +
-                            "Ut hendrerit semper vel class aptent taciti sociosqu. Ad litora " +
-                            "torquent per conubia nostra inceptos himenaeos.\n\n" +
-                            "### Header 3\n" +
-                            "Lorem ipsum dolor sit amet consectetur adipiscing elit. Quisque faucibus " +
-                            "ex sapien vitae pellentesque sem placerat. In id cursus mi pretium " +
-                            "tellus duis convallis. Tempus leo eu aenean sed diam urna tempor. " +
-                            "Pulvinar vivamus fringilla lacus nec metus bibendum egestas. " +
-                            "Iaculis massa nisl malesuada lacinia integer nunc posuere. " +
-                            "Ut hendrerit semper vel class aptent taciti sociosqu. Ad litora " +
-                            "torquent per conubia nostra inceptos himenaeos.",
-                    notes = listOf(),
-                ),
-            onInstallRelease = {},
-            onCancel = {},
-        )
     }
 }

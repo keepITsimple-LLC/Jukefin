@@ -1,3 +1,4 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 package com.github.damontecres.wholphin.ui.detail.series
 
 import android.content.res.Resources
@@ -58,12 +59,9 @@ import com.github.damontecres.wholphin.ui.components.ConfirmDialog
 import com.github.damontecres.wholphin.ui.components.ContextMenu
 import com.github.damontecres.wholphin.ui.components.ContextMenuActions
 import com.github.damontecres.wholphin.ui.components.ContextMenuDialog
-import com.github.damontecres.wholphin.ui.components.DeleteButton
 import com.github.damontecres.wholphin.ui.components.DialogItem
 import com.github.damontecres.wholphin.ui.components.DialogParams
 import com.github.damontecres.wholphin.ui.components.ErrorMessage
-import com.github.damontecres.wholphin.ui.components.ExpandableFaButton
-import com.github.damontecres.wholphin.ui.components.ExpandablePlayButton
 import com.github.damontecres.wholphin.ui.components.GenreText
 import com.github.damontecres.wholphin.ui.components.HeaderUtils
 import com.github.damontecres.wholphin.ui.components.LoadingPage
@@ -72,16 +70,22 @@ import com.github.damontecres.wholphin.ui.components.OverviewText
 import com.github.damontecres.wholphin.ui.components.PersonContextActions
 import com.github.damontecres.wholphin.ui.components.QuickDetails
 import com.github.damontecres.wholphin.ui.components.TitleOrLogo
-import com.github.damontecres.wholphin.ui.components.TrailerButton
 import com.github.damontecres.wholphin.ui.data.AddPlaylistViewModel
 import com.github.damontecres.wholphin.ui.data.ItemDetailsDialog
 import com.github.damontecres.wholphin.ui.data.ItemDetailsDialogInfo
 import com.github.damontecres.wholphin.ui.detail.PlaylistDialog
+import com.github.damontecres.wholphin.ui.detail.dune.DetailDeleteButton
+import com.github.damontecres.wholphin.ui.detail.dune.DetailFaButton
+import com.github.damontecres.wholphin.ui.detail.dune.DetailPlayButton
+import com.github.damontecres.wholphin.ui.detail.dune.DetailTrailerButton
+import com.github.damontecres.wholphin.ui.detail.dune.DuneDetailBackdrop
+import com.github.damontecres.wholphin.ui.detail.dune.DuneDetailHeader
 import com.github.damontecres.wholphin.ui.discover.DiscoverRow
 import com.github.damontecres.wholphin.ui.discover.DiscoverRowData
 import com.github.damontecres.wholphin.ui.letNotEmpty
 import com.github.damontecres.wholphin.ui.nav.Destination
 import com.github.damontecres.wholphin.ui.rememberInt
+import com.github.damontecres.wholphin.ui.theme.isDuneTheme
 import com.github.damontecres.wholphin.ui.util.ResStringProvider
 import com.github.damontecres.wholphin.util.DataLoadingState
 import com.github.damontecres.wholphin.util.DiscoverRequestType
@@ -361,6 +365,7 @@ fun SeriesDetailsContent(
     Box(
         modifier = modifier,
     ) {
+        DuneDetailBackdrop(preferences)
         Column(
             modifier =
                 Modifier
@@ -393,7 +398,7 @@ fun SeriesDetailsContent(
                                 .focusGroup()
                                 .padding(bottom = 16.dp),
                     ) {
-                        ExpandablePlayButton(
+                        DetailPlayButton(
                             title = R.string.play,
                             resume = Duration.ZERO,
                             icon = Icons.Default.PlayArrow,
@@ -412,7 +417,7 @@ fun SeriesDetailsContent(
                                         }
                                     },
                         )
-                        ExpandableFaButton(
+                        DetailFaButton(
                             title = R.string.shuffle,
                             iconStringRes = R.string.fa_shuffle,
                             onClick = {
@@ -428,7 +433,7 @@ fun SeriesDetailsContent(
                                     }
                                 },
                         )
-                        ExpandableFaButton(
+                        DetailFaButton(
                             title = if (played) R.string.mark_unwatched else R.string.mark_watched,
                             iconStringRes = if (played) R.string.fa_eye else R.string.fa_eye_slash,
                             onClick = watchOnClick,
@@ -441,7 +446,7 @@ fun SeriesDetailsContent(
                                     }
                                 },
                         )
-                        ExpandableFaButton(
+                        DetailFaButton(
                             title = if (favorite) R.string.remove_favorite else R.string.add_favorite,
                             iconStringRes = R.string.fa_heart,
                             onClick = favoriteOnClick,
@@ -455,7 +460,7 @@ fun SeriesDetailsContent(
                                     }
                                 },
                         )
-                        TrailerButton(
+                        DetailTrailerButton(
                             trailers = trailers,
                             trailerOnClick = trailerOnClick,
                             modifier =
@@ -468,7 +473,7 @@ fun SeriesDetailsContent(
                                 },
                         )
                         if (canDelete) {
-                            DeleteButton(
+                            DetailDeleteButton(
                                 title = series.title ?: "",
                                 onConfirmDelete = {
                                     position = HEADER_ROW
@@ -490,7 +495,7 @@ fun SeriesDetailsContent(
                             enter = fadeIn(),
                             exit = fadeOut(),
                         ) {
-                            ExpandableFaButton(
+                            DetailFaButton(
                                 title = R.string.discover,
                                 iconStringRes = R.string.fa_magnifying_glass_plus,
                                 onClick = onClickDiscoverSeries,
@@ -655,6 +660,10 @@ fun SeriesDetailsHeader(
     bringIntoViewRequester: BringIntoViewRequester,
     modifier: Modifier = Modifier,
 ) {
+    if (isDuneTheme()) {
+        DuneDetailHeader(series, null, showLogo, overviewOnClick, bringIntoViewRequester, modifier)
+        return
+    }
     val scope = rememberCoroutineScope()
     val dto = series.data
     Column(

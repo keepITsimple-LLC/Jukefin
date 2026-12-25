@@ -1,3 +1,4 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 package com.github.damontecres.wholphin.ui.cards
 
 import androidx.compose.foundation.BorderStroke
@@ -30,7 +31,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Border
-import androidx.tv.material3.Card
 import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
@@ -99,7 +99,7 @@ fun PersonCard(
         verticalArrangement = Arrangement.spacedBy(4.dp), // Fixed base spacing
         modifier = modifier,
     ) {
-        Card(
+        ThemedCard(
             modifier = Modifier,
             onClick = onClick,
             onLongClick = onLongClick,
@@ -158,8 +158,8 @@ fun PersonCard(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .aspectRatio(AspectRatios.SQUARE)
-                        .clip(CircleShape),
+                        .aspectRatio(personImageAspectRatio(AspectRatios.SQUARE))
+                        .clip(personImageShape()),
             )
         }
         SlidingCardText(focused) {

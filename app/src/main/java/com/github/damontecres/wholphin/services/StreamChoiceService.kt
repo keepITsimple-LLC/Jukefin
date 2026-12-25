@@ -1,3 +1,4 @@
+// Jukefin: subtitle profile handling, 2026-12-22. See CHANGES.md.
 package com.github.damontecres.wholphin.services
 
 import com.github.damontecres.wholphin.R
@@ -22,6 +23,8 @@ import com.github.damontecres.wholphin.ui.letNotEmpty
 import com.github.damontecres.wholphin.ui.util.ResProviderStringProvider
 import com.github.damontecres.wholphin.ui.util.ResStringProvider
 import com.github.damontecres.wholphin.ui.util.StringProvider
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withTimeoutOrNull
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.MediaSourceInfo
 import org.jellyfin.sdk.model.api.MediaStream
@@ -208,6 +211,17 @@ class StreamChoiceService
         ): StreamChoiceResult? =
             source.mediaStreams?.letNotEmpty { streams ->
                 val candidates = streams.filter { it.type == MediaStreamType.SUBTITLE }
+                // During uninterrupted autoplay the login-time profile can be stale.
+                // Only fetch on items that have subtitles; never block a bumper.
+                if (candidates.isNotEmpty() && prefs.userPreferences?.subtitleMode == SubtitleModePreference.USE_USER_PROFILE) {
+                    try {
+                        withTimeoutOrNull(1500L) { serverRepository.updateUserDto() }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        Timber.w("Subtitle profile refresh failed; using cached preferences")
+                    }
+                }
                 val stc = stc ?: getSeriesTrackChoices(item, SeriesTrackChoiceType.SUBTITLE)
                 chooseSubtitleStream(
                     audioStream?.language,
@@ -236,20 +250,12 @@ class StreamChoiceService
                     source.mediaStreams?.firstOrNull {
                         it.type == MediaStreamType.AUDIO && it.index == audioStreamIndex
                     }
-                val itemPlayback =
-                    ItemPlayback(
-                        userId = serverRepository.currentUser!!.rowId,
-                        itemId = item.id,
-                        subtitleIndex = TrackIndex.ONLY_FORCED,
-                    )
-                chooseSubtitleStream(
-                    item = item,
-                    source = source,
-                    audioStream = audioStream,
-                    itemPlayback = itemPlayback,
-                    stc = null,
-                    prefs = prefs,
-                )?.stream?.index
+                // A live forced-only command is explicit, not a remembered choice.
+                findForcedTrack(
+                    source.mediaStreams.orEmpty().filter { it.type == MediaStreamType.SUBTITLE },
+                    getPreferredLanguage(MediaStreamType.SUBTITLE, prefs, userConfig),
+                    audioStream?.language,
+                )?.index
             }
 
         /**
@@ -262,7 +268,9 @@ class StreamChoiceService
             stc: List<SeriesTrackChoice>,
             prefs: UserPreferences,
         ): StreamChoiceResult {
-            if (itemPlayback != null && itemPlayback.subtitleIndex != TrackIndex.UNSPECIFIED) {
+            // Stored item/season choices must not override a profile that opts out of remembering them.
+            val remember = userConfig?.rememberSubtitleSelections != false
+            if (remember && itemPlayback != null && itemPlayback.subtitleIndex != TrackIndex.UNSPECIFIED) {
                 if (itemPlayback.subtitleIndex == TrackIndex.DISABLED) {
                     return null with StreamChoiceReason.Item(itemPlayback)
                 } else if (itemPlayback.subtitleIndex == TrackIndex.ONLY_FORCED) {
@@ -278,7 +286,7 @@ class StreamChoiceService
                     return candidates.firstOrNull { it.index == itemPlayback.subtitleIndex } with
                         StreamChoiceReason.Item(itemPlayback)
                 }
-            } else if (stc.isNotEmpty()) {
+            } else if (remember && stc.isNotEmpty()) {
                 val first = stc.first()
                 return when (first.activation) {
                     ActivationFlag.DISABLED -> {

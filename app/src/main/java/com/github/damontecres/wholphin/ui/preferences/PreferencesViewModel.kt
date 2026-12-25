@@ -1,3 +1,4 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 package com.github.damontecres.wholphin.ui.preferences
 
 import android.content.ComponentName
@@ -20,14 +21,11 @@ import com.github.damontecres.wholphin.preferences.resetSubtitles
 import com.github.damontecres.wholphin.preferences.updateSubtitlePreferences
 import com.github.damontecres.wholphin.services.BackdropService
 import com.github.damontecres.wholphin.services.NavigationManager
-import com.github.damontecres.wholphin.services.Release
 import com.github.damontecres.wholphin.services.ScreensaverService
 import com.github.damontecres.wholphin.services.SeerrServerRepository
 import com.github.damontecres.wholphin.services.ServerReportService
-import com.github.damontecres.wholphin.services.UpdateChecker
 import com.github.damontecres.wholphin.ui.launchIO
 import com.github.damontecres.wholphin.ui.setup.ServerVersionSupported
-import com.github.damontecres.wholphin.util.DataLoadingState
 import com.github.damontecres.wholphin.util.ExceptionHandler
 import com.github.damontecres.wholphin.util.LoadingState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -54,7 +52,6 @@ class PreferencesViewModel
         val screensaverService: ScreensaverService,
         private val serverRepository: ServerRepository,
         private val seerrServerRepository: SeerrServerRepository,
-        private val updateChecker: UpdateChecker,
         private val serverReportService: ServerReportService,
     ) : ViewModel() {
         val currentUser =
@@ -75,7 +72,6 @@ class PreferencesViewModel
         private val _quickConnectStatus = MutableStateFlow<LoadingState>(LoadingState.Pending)
         val quickConnectStatus: StateFlow<LoadingState> = _quickConnectStatus
 
-        val releaseNotes = MutableStateFlow<DataLoadingState<Release>>(DataLoadingState.Pending)
 
         val externalPlayers = MutableStateFlow<List<ExternalPlayerApp>>(emptyList())
 
@@ -100,7 +96,7 @@ class PreferencesViewModel
             viewModelScope.launchIO {
                 val fakeIntent =
                     Intent(Intent.ACTION_VIEW).apply {
-                        setDataAndType("https://damontecres.com/video.mp4".toUri(), "video/*")
+                        setDataAndType("https://example.invalid/video.mp4".toUri(), "video/*")
                     }
                 val externalPlayers = getExternalPlayers(context)
                 val systemDefault =
@@ -165,23 +161,6 @@ class PreferencesViewModel
             }
         }
 
-        fun fetchReleaseNotes() {
-            viewModelScope.launchIO {
-                releaseNotes.update { DataLoadingState.Loading }
-                try {
-                    val release = updateChecker.getRelease(updateChecker.getInstalledVersion())
-                    if (release != null) {
-                        releaseNotes.update { DataLoadingState.Success(release) }
-                    } else {
-                        releaseNotes.update { DataLoadingState.Error("Release not found") }
-                    }
-                } catch (ex: Exception) {
-                    Timber.e(ex, "Error fetching release")
-                    releaseNotes.update { DataLoadingState.Error(ex) }
-                }
-            }
-        }
-
         companion object {
             suspend fun resetSubtitleSettings(appPreferences: DataStore<AppPreferences>) {
                 appPreferences.updateData {
@@ -202,7 +181,7 @@ data class ExternalPlayerApp(
 fun getExternalPlayers(context: Context): List<ExternalPlayerApp> {
     val fakeIntent =
         Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType("https://damontecres.com/video.mp4".toUri(), "video/*")
+            setDataAndType("https://example.invalid/video.mp4".toUri(), "video/*")
         }
     val externalPlayers =
         context.packageManager

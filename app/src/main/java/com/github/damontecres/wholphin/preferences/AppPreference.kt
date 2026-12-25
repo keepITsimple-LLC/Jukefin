@@ -1,3 +1,4 @@
+// Jukefin fork: added or modified 2026-12-20 and 2026-12-21. See CHANGES.md.
 package com.github.damontecres.wholphin.preferences
 
 import android.content.Context
@@ -557,14 +558,14 @@ sealed interface AppPreference<Pref, T> {
         val ThemeColors =
             AppChoicePreference<AppPreferences, AppThemeColors>(
                 title = R.string.app_theme,
-                defaultValue = AppThemeColors.PURPLE,
+                defaultValue = AppThemeColors.DUNE,
                 getter = { it.interfacePreferences.appThemeColors },
                 setter = { prefs, value ->
                     prefs.updateInterfacePreferences { appThemeColors = value }
                 },
-                displayValues = R.array.app_theme_colors,
-                indexToValue = { AppThemeColors.forNumber(it) },
-                valueToIndex = { if (it != AppThemeColors.UNRECOGNIZED) it.number else 0 },
+                displayValues = R.array.app_theme_colors_dune,
+                indexToValue = { ForkPreferences.themeForIndex(it) },
+                valueToIndex = { ForkPreferences.indexOfTheme(it) },
             )
 
         val ShowLogos =
@@ -598,6 +599,13 @@ sealed interface AppPreference<Pref, T> {
                 },
             )
 
+        val PrivacyPolicy =
+            AppClickablePreference<AppPreferences>(
+                title = R.string.jukefin_privacy_title,
+                getter = { },
+                setter = { prefs, _ -> prefs },
+            )
+
         val InstalledVersion =
             AppClickablePreference<AppPreferences>(
                 title = R.string.installed_version,
@@ -615,24 +623,13 @@ sealed interface AppPreference<Pref, T> {
         val AutoCheckForUpdates =
             AppSwitchPreference<AppPreferences>(
                 title = R.string.auto_check_for_updates,
-                defaultValue = true,
+                defaultValue = false,
                 getter = { it.autoCheckForUpdates },
                 setter = { prefs, value ->
                     prefs.update { autoCheckForUpdates = value }
                 },
                 summaryOn = R.string.enabled,
                 summaryOff = R.string.disabled,
-            )
-
-        val UpdateUrl =
-            AppStringPreference<AppPreferences>(
-                title = R.string.update_url,
-                defaultValue = "https://api.github.com/repos/damontecres/Wholphin/releases/latest",
-                getter = { it.updateUrl },
-                setter = { prefs, value ->
-                    prefs.update { updateUrl = value }
-                },
-                summary = R.string.update_url_summary,
             )
 
         val OssLicenseInfo =
@@ -1216,6 +1213,7 @@ val basicPreferences =
             preferences =
                 buildList {
                     add(AppPreference.InstalledVersion)
+                    add(AppPreference.PrivacyPolicy)
                     if (UpdateChecker.ACTIVE) {
                         add(AppPreference.Update)
                     }
@@ -1242,6 +1240,8 @@ private val ExoPlayerSettings =
         AppPreference.DirectPlayPgs,
         AppPreference.DecodeAv1,
         AppPreference.HdrFormatSettings,
+        PlayerExtrasPreference.ResetDecoderOnResolutionChange,
+        PlayerExtrasPreference.FixAudioSyncAfterSeek,
     )
 
 private val HdrFormatSettings =
@@ -1372,7 +1372,6 @@ val advancedPreferences =
                     preferences =
                         listOf(
                             AppPreference.AutoCheckForUpdates,
-                            AppPreference.UpdateUrl,
                         ),
                 ),
             )

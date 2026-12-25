@@ -1,3 +1,4 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 package com.github.damontecres.wholphin.ui.playback
 
 import android.view.Gravity
@@ -47,6 +48,9 @@ import com.github.damontecres.wholphin.ui.AppColors
 import com.github.damontecres.wholphin.ui.components.SelectedLeadingContent
 import com.github.damontecres.wholphin.ui.formatMaxBitrate
 import com.github.damontecres.wholphin.ui.indexOfFirstOrNull
+import com.github.damontecres.wholphin.ui.playback.extras.PlayerExtrasDialog
+import com.github.damontecres.wholphin.ui.playback.extras.handlePlayerExtrasChoice
+import com.github.damontecres.wholphin.ui.playback.extras.playerExtrasSettingsItems
 import com.github.damontecres.wholphin.ui.playback.overlay.BottomDialog
 import com.github.damontecres.wholphin.ui.playback.overlay.BottomDialogItem
 import com.github.damontecres.wholphin.ui.playback.overlay.PlaybackAction
@@ -63,6 +67,8 @@ enum class PlaybackDialogType {
     VIDEO_SCALE,
     SUBTITLE_DELAY,
     BITRATE,
+    STOP_AFTER,
+    SLEEP_TIMER,
 }
 
 data class PlaybackSettings(
@@ -173,6 +179,7 @@ fun PlaybackDialog(
                             supporting = remember(settings.maxBitrate) { formatMaxBitrate(settings.maxBitrate) },
                         ),
                     )
+                    addAll(playerExtrasSettingsItems())
                     add(
                         BottomDialogItem(
                             data = PlaybackDialogType.DEBUG,
@@ -188,7 +195,7 @@ fun PlaybackDialog(
                 onSelectChoice = { _, choice ->
                     if (choice.data == PlaybackDialogType.DEBUG) {
                         onPlaybackActionClick.invoke(PlaybackAction.ShowDebug)
-                    } else {
+                    } else if (!handlePlayerExtrasChoice(choice.data)) {
                         onClickPlaybackDialogType(choice.data)
                     }
                 },
@@ -281,6 +288,12 @@ fun PlaybackDialog(
                     )
                 }
             }
+        }
+
+        PlaybackDialogType.STOP_AFTER,
+        PlaybackDialogType.SLEEP_TIMER,
+        -> {
+            PlayerExtrasDialog(type, onDismissRequest = onDismissRequest, gravity = leftGravity)
         }
 
         PlaybackDialogType.BITRATE -> {

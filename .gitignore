@@ -64,3 +64,14 @@ app/src/main/jnilibs
 app/src/main/jnilibs/
 scripts/mpv/deps/
 scripts/mpv/prefix/
+
+# Local build and distribution credentials
+*.aar
+*.p12
+*.pem
+*.pfx
+*.key
+.env
+.env.*
+secrets/
+*.apk.idsig

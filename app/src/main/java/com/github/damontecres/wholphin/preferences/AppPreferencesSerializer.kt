@@ -1,3 +1,4 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 package com.github.damontecres.wholphin.preferences
 
 import androidx.compose.ui.graphics.toArgb
@@ -19,7 +20,6 @@ class AppPreferencesSerializer
             AppPreferences
                 .newBuilder()
                 .apply {
-                    updateUrl = AppPreference.UpdateUrl.defaultValue
                     autoCheckForUpdates = AppPreference.AutoCheckForUpdates.defaultValue
                     sendCrashReports = AppPreference.SendCrashReports.defaultValue
                     debugLogging = AppPreference.DebugLogging.defaultValue
@@ -190,6 +190,7 @@ class AppPreferencesSerializer
                                     ExperimentalPreference.ConvertDolbyVisionProfile7.defaultValue
                             }.build()
                 }.build()
+                .let(ForkPreferences::withForkDefaults)
 
         override suspend fun readFrom(input: InputStream): AppPreferences {
             try {

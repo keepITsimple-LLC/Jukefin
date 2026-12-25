@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Jukefin fork: added or modified 2026-12-20. See CHANGES.md. -->
+<!-- Smart playlists (fork addition, rounds 3 and 4, stream "engine"): sentences of the recipe engine. English only. -->
+<resources>
+    <string name="recipe_step_playback">Checking what is playing</string>
+    <string name="recipe_step_source">Reading source %1$d of %2$d: %3$s</string>
+    <string name="recipe_step_fillers">Reading the fillers</string>
+    <string name="recipe_step_order">Putting %1$d items in order</string>
+    <string name="recipe_step_replacing">Updating the playlist in one request</string>
+    <string name="recipe_target_changed">Playlist, name or rules changed. Check playback and reopen the recipe.</string>
+    <string name="recipe_fail_refresh">Could not refresh smart playlists. Check the connection and retry.</string>
+    <string name="recipe_copy_name">%1$s (smart copy)</string>
+    <string name="recipe_copy_hint">The original playlist stays intact. Suggestions use shows, not individual episodes or films. Review sources before building this copy.</string>
+    <string name="recipe_target_name">Jellyfin playlist: %1$s</string>
+    <string name="recipe_retry_failed">Retry skipped</string>
+    <string name="recipe_all_counts">Built: %1$d   •   Skipped: %2$d</string>
+    <string name="recipe_selection_full">No more slots. Deselect a source to add another.</string>
+    <string name="recipe_selection_hint">%1$d slots available. Press Right on a result to finish.</string>
+    <string name="recipe_filler_prefer_hint">If fewer than one gap of unseen clips remain, watched clips can play again.</string>
+    <string name="recipe_shuffle_all">Shuffle all entries</string>
+    <string name="recipe_source_unavailable">Could not read %1$s. Check whether it still exists and is accessible.</string>
+    <string name="recipe_step_creating">Creating the playlist</string>
+    <string name="recipe_step_checking">Checking the playlist</string>
+    <string name="recipe_step_saving">Saving the recipe</string>
+    <string name="recipe_step_other_playlists">Reading your other smart playlists</string>
+    <string name="recipe_step_all">Playlist %1$d of %2$d: %3$s</string>
+
+    <string name="recipe_fail_unknown">This smart playlist no longer exists.</string>
+    <string name="recipe_fail_busy">Another smart playlist is being built. Try again when it is done.</string>
+    <string name="recipe_fail_signed_out">Nobody is signed in.</string>
+    <string name="recipe_fail_playing">%1$s is playing or paused. Stop playback before rebuilding it.</string>
+    <string name="recipe_fail_playing_unknown">Could not check whether %1$s is playing. Stop playback and try again.</string>
+    <string name="recipe_fail_nothing">Nothing matches this recipe, so %1$s was not changed.</string>
+    <string name="recipe_fail_read">Could not read the items (%1$s). %2$s was not changed.</string>
+    <string name="recipe_fail_write">Writing %1$s failed (%2$s). Check the playlist before retrying.</string>
+    <string name="recipe_fail_mismatch">%1$s was written but reads back differently: it holds %2$d of %3$d entries and the first %4$d are in order. Rebuild it again.</string>
+    <string name="recipe_fail_save_after_build">%1$s was built, but the recipe could not be updated (%2$s).</string>
+    <string name="recipe_fail_save">Could not save the recipe (%1$s).</string>
+    <string name="recipe_fail_delete">Could not verify removal (%1$s). Refresh before retrying.</string>
+    <string name="recipe_delete_denied">Jellyfin refused to delete this playlist. Its contents and recipe were kept. You can choose Delete recipe only.</string>
+
+    <string name="recipe_error_status">the server answered %1$d</string>
+    <string name="recipe_error_network">the server could not be reached</string>
+    <string name="recipe_error_other">unexpected error: %1$s</string>
+
+    <string name="recipe_warning_source_empty">Source %1$s found nothing.</string>
+    <string name="recipe_warning_source_unused">No block uses %1$s, so it adds nothing.</string>
+    <string name="recipe_warning_anchor_empty">The anchor source %1$s found nothing.</string>
+    <string name="recipe_warning_filler_empty">The filler source found nothing.</string>
+    <string name="recipe_warning_filler_short">Only %1$d fillers for %2$d per gap.</string>
+    <string name="recipe_warning_preview_failed">Could not count the items (%1$s).</string>
+    <string name="recipe_warning_filler_shared">Too few fillers are left that your other smart playlists do not use, so some are shared with them.</string>
+    <string name="recipe_warning_words_names_only">The server does not show file names to this account, so excluded words are only looked for in the names.</string>
+
+    <string name="recipe_option_movies">Movies</string>
+    <string name="recipe_option_shows">Shows</string>
+    <plurals name="recipe_option_items">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <string name="recipe_already_selected">This source is already in the recipe.</string>
+</resources>

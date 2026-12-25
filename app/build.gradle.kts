@@ -1,3 +1,4 @@
+// Jukefin fork: added or modified 2026-12-20 and 2026-12-21. See CHANGES.md.
 import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.dsl.ProductFlavor
 import com.android.build.api.variant.FilterConfiguration
@@ -5,8 +6,8 @@ import com.google.protobuf.gradle.id
 import com.mikepenz.aboutlibraries.plugin.DuplicateMode
 import com.mikepenz.aboutlibraries.plugin.DuplicateRule
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import java.util.Base64
 import java.util.Properties
+import java.util.zip.ZipFile
 
 plugins {
     alias(libs.plugins.android.application)
@@ -20,13 +21,6 @@ plugins {
     alias(libs.plugins.openapi.generator)
 }
 
-val isCI = providers.environmentVariable("CI").orElse("false").map { it.toBoolean() }
-val shouldSign =
-    isCI.zip(
-        providers.environmentVariable("KEY_ALIAS").orElse("").map { it.isNotBlank() },
-    ) { isCI, hasKey ->
-        isCI && hasKey
-    }
 val ffmpegModuleExists =
     providers.provider { project.file("libs/lib-decoder-ffmpeg-release.aar").exists() }
 val av1ModuleExists =
@@ -34,7 +28,17 @@ val av1ModuleExists =
 val mpvModuleExists =
     providers.provider { project.file("libs/wholphin-mpv-release.aar").exists() }
 val extensionsRepoActive =
-    providers.provider { project.hasProperty("WholphinExtensionsUsername") }
+    providers.provider { !project.findProperty("WholphinExtensionsUsername")?.toString().isNullOrBlank() &&
+        !project.findProperty("WholphinExtensionsPassword")?.toString().isNullOrBlank() }
+
+// Fork-only build settings, read from the git-ignored local.properties (all optional):
+// fork.keystore / fork.storePassword / fork.keyAlias / fork.keyPassword (signing config "fork"),
+// Never inherit the stock ID, tag count or update channel for a release.
+val forkProps =
+    Properties().apply {
+        val f = rootProject.file("local.properties")
+        if (f.exists()) f.inputStream().use { load(it) }
+    }
 
 // See https://issuetracker.google.com/issues/402800800
 val isBuildingBundle =
@@ -42,17 +46,46 @@ val isBuildingBundle =
         gradle.startParameter.taskNames.any { it.lowercase().contains("bundle") }
     }
 
-val gitTags =
-    providers
-        .exec { commandLine("git", "tag", "--list", "v*", "p*") }
-        .standardOutput.asText
-        .get()
-
-val gitDescribe =
-    providers
-        .exec { commandLine("git", "describe", "--tags", "--long", "--match=v*") }
-        .standardOutput.asText
-        .getOrElse("v0.0.0")
+// These values also apply to shallow checkouts and source archives. Bump for every distributed build.
+val forkVersionCode = 6
+val forkVersionName = "1.2.4" // Jukefin 2026-12-23
+val playbackAbis = listOf("armeabi-v7a", "arm64-v8a", "x86_64")
+val localDecoders = mapOf(
+    file("libs/lib-decoder-av1-release.aar") to "libdav1dJNI.so",
+    file("libs/lib-decoder-ffmpeg-release.aar") to "libffmpegJNI.so",
+    file("libs/wholphin-mpv-release.aar") to "libmpv.so",
+)
+val verifyReleaseDecoders = tasks.register("verifyReleaseDecoders") {
+    doLast {
+        check(ffmpegModuleExists.get() && av1ModuleExists.get() && mpvModuleExists.get()) {
+            "Missing video extensions. Supply the three local AARs in app/libs. See DEVELOPMENT.md."
+        }
+        localDecoders.forEach { (aar, library) ->
+            if (aar.isFile) {
+                ZipFile(aar).use { zip ->
+                    playbackAbis.forEach { abi ->
+                        check((zip.getEntry("jni/$abi/$library")?.size ?: 0L) > 0L) {
+                            "Missing $abi $library in ${aar.name}"
+                        }
+                        if (library == "libmpv.so") {
+                            val entry = checkNotNull(zip.getEntry("jni/$abi/libavutil.so"))
+                            check(entry.size in 1L..33554432L) { "Invalid $abi libavutil.so" }
+                            val binary = zip.getInputStream(entry).use { it.readBytes().toString(Charsets.ISO_8859_1) }
+                            val required = listOf("GPL version 2 or later", "--enable-gnutls", "--disable-version3", "--disable-nonfree", "--enable-mediacodec", "--enable-libdav1d", "--enable-jni")
+                            val forbidden = listOf("GPL version 3", "--enable-version3", "--enable-nonfree", "--enable-mbedtls")
+                            check(required.all { it in binary } && forbidden.none { it in binary }) {
+                                "Unexpected FFmpeg build for $abi. Rebuild the player with the Jukefin recipe in DEVELOPMENT.md."
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+tasks.configureEach {
+    if (name.startsWith("pre") && name.endsWith("ReleaseBuild")) dependsOn(verifyReleaseDecoders)
+}
 
 kotlin {
     compilerOptions {
@@ -72,30 +105,23 @@ configure<ApplicationExtension> {
     compileSdk = libs.versions.compileSdk.getInt()
 
     defaultConfig {
-        applicationId = "com.github.damontecres.wholphin"
+        applicationId = "llc.keepitsimple.jukefin"
         minSdk = libs.versions.minSdk.getInt()
         targetSdk = libs.versions.targetSdk.getInt()
-        versionCode = gitTags.trim().lines().size
-        versionName = gitDescribe.trim().removePrefix("v").ifBlank { "0.0.0" }
+        versionCode = forkVersionCode
+        versionName = forkVersionName
         testInstrumentationRunner = "com.github.damontecres.wholphin.test.WholphinTestRunner"
 
         buildConfigField("long", "BUILD_TIME", System.currentTimeMillis().toString())
     }
 
     signingConfigs {
-        if (shouldSign.get()) {
-            create("ci") {
-                file("ci.keystore").writeBytes(
-                    Base64.getDecoder().decode(System.getenv("SIGNING_KEY")),
-                )
-                keyAlias = System.getenv("KEY_ALIAS")
-                keyPassword = System.getenv("KEY_PASSWORD")
-                storePassword = System.getenv("KEY_STORE_PASSWORD")
-                storeFile = file("ci.keystore")
-                enableV1Signing = true
-                enableV2Signing = true
-                enableV3Signing = true
-                enableV4Signing = true
+        forkProps.getProperty("fork.keystore")?.let { keystorePath ->
+            create("fork") {
+                storeFile = file(keystorePath)
+                storePassword = forkProps.getProperty("fork.storePassword")
+                keyAlias = forkProps.getProperty("fork.keyAlias")
+                keyPassword = forkProps.getProperty("fork.keyPassword")
             }
         }
     }
@@ -109,18 +135,8 @@ configure<ApplicationExtension> {
                 "proguard-rules.pro",
             )
             isDebuggable = false
-            if (shouldSign.get()) {
-                signingConfig = signingConfigs.getByName("ci")
-            } else {
-                val localPropertiesFile = project.rootProject.file("local.properties")
-                if (localPropertiesFile.exists()) {
-                    val properties = Properties()
-                    properties.load(localPropertiesFile.inputStream())
-                    val signingConfigName = properties["release.signing.config"]?.toString()
-                    if (signingConfigName != null) {
-                        signingConfig = signingConfigs.getByName(signingConfigName)
-                    }
-                }
+            if (forkProps.getProperty("release.signing.config") == "fork") {
+                signingConfig = signingConfigs.getByName("fork")
             }
         }
 
@@ -180,14 +196,17 @@ configure<ApplicationExtension> {
             isEnable = !isBuildingBundle.get()
 
             reset()
-            include("armeabi-v7a", "arm64-v8a", "x86_64")
+            include(*playbackAbis.toTypedArray())
             isUniversalApk = true
         }
     }
     packaging {
         jniLibs {
             // Work around because libass-android & wholphin-mpv both (incorrectly) package libc++_shared.so
-            pickFirsts += "lib/*/libc++_shared.so"
+            // A pick-first rule wins over exclusions, so scope it to supported ABIs too.
+            playbackAbis.forEach { abi -> pickFirsts += "lib/$abi/libc++_shared.so" }
+            // ABI splits do not restrict the universal APK. MPV is not built for 32-bit x86.
+            excludes += "**/x86/*.so"
         }
     }
 
@@ -221,7 +240,11 @@ androidComponents {
                         .getFilter(FilterConfiguration.FilterType.ABI)
                         .let { if (it != null) "-${it.identifier}" else "" }
                 val outputFileName =
-                    "Wholphin-${variant.flavorName}-${variant.buildType}-${output.versionName.get()}-${output.versionCode.get()}$abi.apk"
+                    if (variant.name == "defaultRelease") {
+                        "Jukefin-${output.versionName.get()}$abi.apk"
+                    } else {
+                        "Jukefin-${variant.name}-${output.versionName.get()}$abi.apk"
+                    }
                 output.outputFileName = outputFileName
             }
     }

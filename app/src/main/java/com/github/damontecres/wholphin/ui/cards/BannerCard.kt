@@ -1,3 +1,4 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 package com.github.damontecres.wholphin.ui.cards
 
 import androidx.compose.foundation.background
@@ -34,7 +35,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
-import androidx.tv.material3.Card
 import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
@@ -47,6 +47,7 @@ import com.github.damontecres.wholphin.ui.Cards
 import com.github.damontecres.wholphin.ui.FontAwesome
 import com.github.damontecres.wholphin.ui.LocalImageUrlService
 import com.github.damontecres.wholphin.ui.enableMarquee
+import com.github.damontecres.wholphin.ui.theme.isDuneTheme
 import org.jellyfin.sdk.model.api.ImageType
 
 /**
@@ -98,12 +99,13 @@ fun BannerCard(
             }
         }
     var imageError by remember(imageUrl) { mutableStateOf(false) }
+    val resolutionBadge = duneResolutionBadge(item)
 
     // Stabilize callbacks to prevent AsyncImage from recomposing
     val currentOnClick by rememberUpdatedState(onClick)
     val currentOnLongClick by rememberUpdatedState(onLongClick)
 
-    Card(
+    ThemedCard(
         modifier = modifier.size(cardHeight * aspectRatio, cardHeight),
         onClick = { currentOnClick() },
         onLongClick = { currentOnLongClick() },
@@ -170,11 +172,12 @@ fun BannerCard(
                     }
                 }
             }
+            resolutionBadge?.let { DuneResolutionBadge(it, Modifier.align(Alignment.TopStart)) }
             if (favorite) {
                 Text(
                     modifier =
                         Modifier
-                            .align(Alignment.TopStart)
+                            .align(if (isDuneTheme()) Alignment.BottomEnd else Alignment.TopStart)
                             .padding(8.dp),
                     color = colorResource(android.R.color.holo_red_light),
                     text = stringResource(R.string.fa_heart),

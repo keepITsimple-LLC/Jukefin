@@ -1,11 +1,11 @@
 {
   "uniqueId": "org.ffmpeg",
   "developers": [],
-  "artifactVersion": "6.0",
-  "description": "A complete, cross-platform solution to record, convert and stream audio and video",
+  "artifactVersion": "9.0",
+  "description": "FFmpeg in the MPV player. The separate Media3 audio decoder uses the LGPL build of the same source.",
   "name": "FFmpeg",
   "licenses": [
-    "lgpl-2.1"
+    "gpl-2.0"
   ],
   "website": "https://www.ffmpeg.org"
 }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Jukefin fork: added or modified 2026-12-20. See CHANGES.md. -->
+<resources>
+    <!-- The release has a separate app label and package from stock Wholphin. -->
+    <string name="app_name" translatable="false">Jukefin</string>
+</resources>

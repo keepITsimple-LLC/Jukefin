@@ -1,5 +1,7 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 package com.github.damontecres.wholphin.ui.detail
 
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,6 +15,7 @@ import com.github.damontecres.wholphin.ui.components.CollectionFolderView
 import com.github.damontecres.wholphin.ui.components.ViewOptionsSquare
 import com.github.damontecres.wholphin.ui.data.PlaylistSortOptions
 import com.github.damontecres.wholphin.ui.preferences.PreferencesViewModel
+import com.github.damontecres.wholphin.ui.recipes.RecipeGridHost
 import java.util.UUID
 
 @Composable
@@ -25,19 +28,22 @@ fun CollectionFolderPlaylist(
     preferencesViewModel: PreferencesViewModel = hiltViewModel(),
 ) {
     var showHeader by rememberSaveable { mutableStateOf(true) }
-    CollectionFolderView(
-        preferences = preferences,
-        onClickItem = { _, item -> preferencesViewModel.navigationManager.navigateTo(item.destination()) },
-        itemId = itemId,
-        initialFilter = filter,
-        showTitle = showHeader,
-        recursive = recursive,
-        sortOptions = PlaylistSortOptions,
-        modifier = modifier,
-        positionCallback = { columns, position ->
-            showHeader = position < columns
-        },
-        defaultViewOptions = ViewOptionsSquare,
-        playEnabled = false,
-    )
+    // Fork (smart playlists): "New smart playlist", recipe menu entries, build progress and reload (ui/recipes)
+    RecipeGridHost(itemId, recursive, filter, ViewOptionsSquare, modifier) {
+        CollectionFolderView(
+            preferences = preferences,
+            onClickItem = { _, item -> preferencesViewModel.navigationManager.navigateTo(item.destination()) },
+            itemId = itemId,
+            initialFilter = filter,
+            showTitle = showHeader,
+            recursive = recursive,
+            sortOptions = PlaylistSortOptions,
+            modifier = Modifier.fillMaxSize(),
+            positionCallback = { columns, position ->
+                showHeader = position < columns
+            },
+            defaultViewOptions = ViewOptionsSquare,
+            playEnabled = false,
+        )
+    }
 }

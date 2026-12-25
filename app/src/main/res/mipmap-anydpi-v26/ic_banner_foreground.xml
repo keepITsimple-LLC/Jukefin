@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Jukefin: scalable TV artwork, 2026-12-25. See CHANGES.md. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="160dp" android:height="90dp"
+    android:viewportWidth="320" android:viewportHeight="180">
+    <group android:translateX="30" android:translateY="52" android:scaleX="0.76" android:scaleY="0.76">
+        <path android:fillColor="#61e1bc"
+            android:pathData="M9 91V49C9 24 26 7 50 7C74 7 91 24 91 49V91H77V49C77 32 66 21 50 21C34 21 23 32 23 49V91Z" />
+        <path android:fillColor="#fff4de"
+            android:pathData="M31 66V48C31 37 39 29 50 29C61 29 69 37 69 48V66Z" />
+        <path android:fillColor="#08292c"
+            android:pathData="M44 38L60 48L44 58Z" />
+        <path android:fillColor="#61e1bc"
+            android:pathData="M34.5,74H65.5a3.5,3.5 0 0,1 0,7H34.5a3.5,3.5 0 0,1 0,-7Z" />
+        <path android:fillColor="#61e1bc"
+            android:pathData="M33.5,86H66.5a2.5,2.5 0 0,1 0,5H33.5a2.5,2.5 0 0,1 0,-5Z" />
+    </group>
+    <group android:translateX="114" android:translateY="69.66" android:scaleX="0.644" android:scaleY="0.644">
+        <path android:fillColor="#fff4de"
+            android:pathData="M3 5H35V41C35 55 28 62 15 62C9 62 4 60 0 57L5 47C8 49 11 50 14 50C19 50 22 47 22 41V16H3Z" />
+        <path android:fillColor="#fff4de"
+            android:pathData="M42 19H54V43Q54 51 61 51Q69 51 69 42V19H81V61H70V56Q66 62 57 62Q42 62 42 44Z" />
+        <path android:fillColor="#fff4de"
+            android:pathData="M89 2H101V34L115 19H130L113 37L131 61H116L104 45L101 48V61H89Z" />
+        <path android:fillColor="#fff4de" android:fillType="evenOdd"
+            android:pathData="M171 44H142Q144 52 153 52Q160 52 164 48L170 55Q164 62 152 62C139 62 130 53 130 40C130 27 139 18 151 18Q173 18 171 44ZM142 36H159Q158 27 151 27Q144 27 142 36Z" />
+        <path android:fillColor="#fff4de"
+            android:pathData="M174 19H180V17Q180 1 196 1H201V11H198Q192 11 192 17V19H201V29H192V61H180V29H174Z" />
+        <path android:fillColor="#fff4de"
+            android:pathData="M207 19H219V61H207Z" />
+        <path android:fillColor="#61e1bc"
+            android:pathData="M206.3,8a6.7,6.7 0 1,0 13.4,0a6.7,6.7 0 1,0 -13.4,0Z" />
+        <path android:fillColor="#fff4de"
+            android:pathData="M227 19H238V24Q242 18 251 18Q266 18 266 36V61H254V37Q254 29 247 29Q239 29 239 38V61H227Z" />
+    </group>
+</vector>

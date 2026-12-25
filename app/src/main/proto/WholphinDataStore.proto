@@ -1,3 +1,4 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 syntax = "proto3";
 
 option java_package = "com.github.damontecres.wholphin.preferences";
@@ -94,6 +95,10 @@ message PlaybackPreferences {
   string external_player = 24;
   bool cinema_mode = 25;
   DpadSeekMode dpad_seek_mode = 26;
+  // Fork (player stream): inverted so that the default (false) means "reset the decoder"
+  bool keep_video_decoder_on_resolution_change = 120;
+  // Fork (player stream): inverted so that the default (false) means "fix audio sync after a clock fault"
+  bool keep_audio_output_on_clock_fault = 121;
 }
 
 enum DpadSeekMode {
@@ -128,6 +133,9 @@ enum AppThemeColors {
   OLED_BLACK = 5;
   RED = 6;
   BROWN = 7;
+  // Fork: high number so the next upstream theme (8, 9, ...) cannot collide. Was 8 up to 1.1.2-29;
+  // ForkPreferences.themeNumberMigration moves a saved 8 here once.
+  DUNE = 100;
 }
 
 enum EdgeStyle{
@@ -211,10 +219,15 @@ message InterfacePreferences {
   bool show_logos = 13;
   SearchPreferences search_preferences = 14;
   repeated DisplayToggle display_toggles = 15;
+  // Fork: set once ForkPreferences.themeNumberMigration has run (DUNE theme moved from 8 to 100)
+  bool dune_theme_number_migrated = 160;
 }
 
 message AdvancedPreferences {
   int64 image_disk_cache_size_bytes = 1;
+  // Fork: field 100 held an address setting up to 1.1.2-66; kept reserved so old saved data still reads
+  reserved 100;
+  reserved "playlist_rebuild_address";
 }
 
 message PhotoPreferences{

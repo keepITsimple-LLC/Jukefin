@@ -1,3 +1,4 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 @file:UseSerializers(UUIDSerializer::class)
 
 package com.github.damontecres.wholphin.ui.nav
@@ -9,6 +10,7 @@ import com.github.damontecres.wholphin.data.model.CollectionFolderFilter
 import com.github.damontecres.wholphin.data.model.DiscoverItem
 import com.github.damontecres.wholphin.data.model.GetItemsFilter
 import com.github.damontecres.wholphin.data.model.HomeRowConfig
+import com.github.damontecres.wholphin.data.model.PlaylistPlayMode
 import com.github.damontecres.wholphin.preferences.PlayerBackend
 import com.github.damontecres.wholphin.ui.components.ViewOptions
 import com.github.damontecres.wholphin.ui.data.SortAndDirection
@@ -103,8 +105,11 @@ sealed class Destination(
         val shuffle: Boolean = false,
         val recursive: Boolean = false,
         val sortAndDirection: SortAndDirection? = null,
+        val mode: PlaylistPlayMode = PlaylistPlayMode.NORMAL,
+        val startItemId: UUID? = null,
+        val startPositionMs: Long = 0L,
     ) : Destination(true) {
-        override fun toString(): String = "PlaybackList(itemId=$itemId)"
+        override fun toString(): String = "PlaybackList(itemId=$itemId, mode=$mode)"
     }
 
     @Serializable
@@ -174,4 +179,12 @@ sealed class Destination(
 
     @Serializable
     data object Debug : Destination(true)
+
+    /** Fork (smart playlists): the recipe editor; a new recipe without ids, "Make smart playlist" with [playlistId] */
+    @Serializable
+    data class RecipeEditor(
+        val recipeId: UUID? = null,
+        val playlistId: UUID? = null,
+        val playlistName: String? = null,
+    ) : Destination(true)
 }

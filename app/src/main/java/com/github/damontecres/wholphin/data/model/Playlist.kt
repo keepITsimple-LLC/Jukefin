@@ -1,3 +1,4 @@
+// Jukefin fork: added or modified 2026-12-20. See CHANGES.md.
 package com.github.damontecres.wholphin.data.model
 
 import org.jellyfin.sdk.model.api.MediaType
@@ -31,6 +32,8 @@ sealed interface PlaylistItem {
 
     data class Media(
         override val item: BaseItem,
+        /** Original server slot, -1 for filtered playback, null for non-playlist items. */
+        val serverEntryIndex: Int? = null,
     ) : PlaylistItem {
         override val id: UUID
             get() = item.id
